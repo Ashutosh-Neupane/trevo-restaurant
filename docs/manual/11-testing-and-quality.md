@@ -128,6 +128,11 @@ Run on the throwaway copy only (each script refuses the real site). All are part
 | `security/guest_http.py` | Over HTTP with no login, every endpoint that is not marked for guests. | All answer 403 (208 of 229 endpoints; the 21 guest ones are the QR ordering, public menu and site name). |
 | `security/attacks.py` | A cashier asking for other people's data or for more rights, SQL in list fields and sorting, forged QR sessions, repeated wrong passwords, response headers, files that must not be public. | 0 HOLE lines. Accepted and printed as INFO: a cashier can read role names and the company name and PAN (printed on every receipt). |
 
+| `money/screen_timing.py` | Times 41 manager screens (reports, P&L, IRD registers, dashboard) for 1 day / 1 month / 1 year on the demo copy (`sh e2e/make_demo.sh`, a year of bills). | Nothing over 2 s. Last result on 4,360 bills: slowest is the IRD sales register for a whole year (892 KB, 0.4 s); everything else under 0.2 s. |
+
+Measured 21 Dec 2026: 8 cashiers selling and paying at once, 48 bills in 8 s, no repeated numbers; one order or payment takes about 0.15 s alone.
+Browser size (gzip): POS 497 KB, manager app 574 KB, guest QR ordering 337 KB; all cached by the service worker after the first load.
+
 Python `test_trevo_security` keeps the rules in place: the exact list of guest endpoints, the setup steps owner-only,
 a cashier sees only their own User record (the POS asks the server for captain names), security headers.
 Passwords: Frappe locks an account for 60 seconds after repeated wrong passwords.
