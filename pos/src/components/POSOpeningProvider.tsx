@@ -265,7 +265,6 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
         posProfileName={posProfile?.name}
         canAccessDesk={canAccessDesk}
         onRetry={checkPOSStatus}
-        onContinue={() => setBlockingState(null)}
         onCloseNow={
           (blockingState === 'dailyClosePending' && existingEntry?.can_close) || blockingState === 'crossCompanyOpen'
             ? () => setShowClosingDialog(true)

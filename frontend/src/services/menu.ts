@@ -20,7 +20,7 @@ const VARIANTS_API = 'trevo.trevo.api.trevo_variants';
 const COUNTER_API = 'trevo.trevo.api.trevo_counter_items';
 
 /** The item group a new dish gets: the kitchen's group, or the counter group for cakes and bottles. */
-export async function getDishGroup(branch: string, kitchen: boolean): Promise<string> {
+async function getDishGroup(branch: string, kitchen: boolean): Promise<string> {
   const r = await call.post<FrappeResponse<string>>(`${COUNTER_API}.get_dish_group`, { branch, kitchen: kitchen ? 1 : 0 });
   return r.message;
 }

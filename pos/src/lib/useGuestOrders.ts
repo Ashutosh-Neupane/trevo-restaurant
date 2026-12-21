@@ -5,7 +5,7 @@ import { refreshGuestOrders } from './guest-orders';
 import { playChime } from './useKotReady';
 
 /** Realtime event published when a guest sends an order that waits for a waiter. */
-export const GUEST_ORDER_EVENT = 'trevo_guest_order';
+const GUEST_ORDER_EVENT = 'trevo_guest_order';
 
 /**
  * Keeps the list of waiting guest orders fresh (every 15 s, and at once when the server says a new one arrived) and

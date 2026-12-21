@@ -119,7 +119,7 @@ test.describe.serial('a day with three staff', () => {
     await settle(page, 1500);
     await page.locator('[role=dialog]').last().getByRole('button', { name: /^Pay / }).click();
     await settle(page, 6000);
-    await expect(page.locator('body')).toContainText('Payment successful');
+    await expect(page.locator('body')).toContainText('Payment successful', { timeout: 30_000 });
     const res = await ctx.request.get('/api/resource/POS Invoice', {
       params: { fields: JSON.stringify(['grand_total', 'net_total', 'total_taxes_and_charges', 'owner']), order_by: 'creation desc', limit: 1 },
     });

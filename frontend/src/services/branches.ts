@@ -1,4 +1,4 @@
-import { call, getLoggedUser } from '@trevo/core';
+import { call } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 import {
   createEmptyRestaurantForm,
@@ -16,10 +16,6 @@ const BRANCH_API = 'trevo.trevo.api.trevo_branches';
 interface BillDetails {
   address: string;
   pan: string;
-}
-
-interface UserOption {
-  name: string;
 }
 
 interface BranchFallbackRecord {
@@ -136,26 +132,6 @@ export async function loadBranchDetails(branchName: string): Promise<BranchDetai
   } catch {
     return { branch, branchForm, restaurant: null, restaurantForm: createEmptyRestaurantForm() };
   }
-}
-
-/** The user the new Branch is linked to (Branch needs one). */
-async function pickBranchUser(): Promise<string | null> {
-  let user: string | null | undefined = window.frappe?.session?.user;
-  if (!user || user === 'Guest') {
-    try {
-      user = await getLoggedUser();
-    } catch {
-      // try the user list below
-    }
-  }
-  if (user && user !== 'Guest') return user;
-  const userList = await call<FrappeResponse<UserOption[]>>('frappe.client.get_list', {
-    doctype: 'User',
-    filters: [['enabled', '=', 1], ['name', 'not in', ['Guest']]],
-    fields: ['name'],
-    limit_page_length: 1,
-  });
-  return userList.message?.[0]?.name || 'Administrator';
 }
 
 /** Makes the whole branch in one step (books, stock room, tables, menu, counter) on the server. */

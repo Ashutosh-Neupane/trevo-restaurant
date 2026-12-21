@@ -30,6 +30,7 @@ class Stations(unittest.TestCase):
 		self.branch_pin = patch("trevo.trevo.doctype.trevo_order.trevo_order.getBranch", side_effect=lambda: frappe.db.get_value("POS Profile", "Nepal Street", "branch"))
 		self.branch_pin.start()
 		frappe.set_user("Administrator")
+		self.started = frappe.utils.now_datetime()
 		frappe.db.savepoint("t")
 		c.ensure_custom_fields()
 		self.profile = frappe.get_doc("POS Profile", "Nepal Street")
@@ -116,7 +117,8 @@ class Stations(unittest.TestCase):
 
 	def tickets(self, invoice):
 		out = {}
-		for k in frappe.get_all("Trevo KOT", filters={"invoice": invoice}, pluck="name"):
+		# only this test's tickets: a copy of a real site can hold an old ticket whose bill number the new bill reuses
+		for k in frappe.get_all("Trevo KOT", filters={"invoice": invoice, "creation": [">=", self.started]}, pluck="name"):
 			doc = frappe.get_doc("Trevo KOT", k)
 			out[doc.production] = sorted(r.item for r in doc.kot_items)
 		return out

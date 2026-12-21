@@ -404,67 +404,6 @@ def get_customer_menu(session):
     return menu
 
 
-@frappe.whitelist(allow_guest=True)
-def get_customer_product(session, item_code):
-    session = _resolve_session(session)
-    profile = frappe.get_doc("Trevo Self Ordering Profile", session.ordering_profile)
-
-    with _elevated():
-        item = frappe.db.get_value(
-            "Item", item_code,
-            ["item_code", "item_name", "description", "image"],
-            as_dict=True,
-        )
-        if not item:
-            frappe.throw(_("Item not found"), frappe.DoesNotExistError)
-
-        # Both `POS Item Variants` and `Item Add On` are child-table doctypes
-        # whose only field is a Link to another Item (the variant/add-on is
-        # itself a priced Item) — see trevo/trevo/doctype/{pos_item_variants,
-        # item_add_on}/*.json. Resolve each linked item's own price rather
-        # than trusting any client-supplied amount.
-        variants = _linked_item_options("POS Item Variants", item_code, invoice_price_list=None)
-        addons = _linked_item_options("Item Add On", item_code, invoice_price_list=None)
-
-    return {
-        "item_code": item.item_code,
-        "item_name": item.item_name,
-        "description": item.description if profile.show_item_descriptions else None,
-        "image": item.image if profile.show_item_images else None,
-        "variants": variants,
-        "addons": addons,
-    }
-
-
-def _linked_item_options(child_doctype, parent_item_code, invoice_price_list):
-    if not frappe.db.exists("DocType", child_doctype):
-        return []
-
-    rows = frappe.get_all(
-        child_doctype,
-        filters={"parenttype": "Item", "parent": parent_item_code},
-        fields=["item"],
-    )
-
-    options = []
-    for row in rows:
-        linked = frappe.db.get_value("Item", row.item, ["item_code", "item_name", "image"], as_dict=True)
-        if not linked:
-            continue
-        price = None
-        if invoice_price_list:
-            price = frappe.db.get_value(
-                "Item Price", {"item_code": linked.item_code, "price_list": invoice_price_list}, "price_list_rate"
-            )
-        options.append({
-            "item_code": linked.item_code,
-            "item_name": linked.item_name,
-            "image": linked.image,
-            "rate": price,
-        })
-    return options
-
-
 # ---------------------------------------------------------------------------
 # Current order / append-only mutation
 # ---------------------------------------------------------------------------
@@ -930,28 +869,6 @@ def request_bill(session):
 # ---------------------------------------------------------------------------
 # Status
 # ---------------------------------------------------------------------------
-
-@frappe.whitelist(allow_guest=True)
-def get_order_status(session):
-    session = _resolve_session(session)
-    result = {"session_status": session.status, "invoice": session.invoice}
-
-    if session.invoice:
-        with _elevated():
-            invoice_fields = frappe.db.get_value(
-                "POS Invoice", session.invoice, ["docstatus", "invoice_printed"], as_dict=True,
-            )
-            open_requests = frappe.get_all(
-                "Trevo Service Request",
-                filters={"invoice": session.invoice, "status": ["!=", "Resolved"]},
-                fields=["name", "request_type", "status"],
-            )
-        result["billed"] = bool(invoice_fields and invoice_fields.invoice_printed)
-        result["submitted"] = bool(invoice_fields and invoice_fields.docstatus == 1)
-        result["open_requests"] = open_requests
-
-    return result
-
 
 # ---------------------------------------------------------------------------
 # Payment (Phase 6)

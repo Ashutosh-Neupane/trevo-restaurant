@@ -570,39 +570,6 @@ def searchPosInvoice(query,status):
     
 
 @frappe.whitelist()
-def fav_items(customer):
-    if not frappe.has_permission("Customer", "read", customer):
-        frappe.throw(_("Not permitted to access this Customer"), frappe.PermissionError)
-
-    filters = {"customer": customer}
-    try:
-        branch = getBranch()
-        if branch:
-            filters["branch"] = branch
-    except frappe.exceptions.ValidationError:
-        # Fallback if getBranch() throws (e.g., Administrator with no branch)
-        pass
-
-    pos_invoices = frappe.get_all(
-        "POS Invoice", filters=filters, fields=["name"]
-    )
-    item_qty = {}
-
-    for invoice in pos_invoices:
-        pos_invoice = frappe.get_doc("POS Invoice", invoice.name)
-        for item in pos_invoice.items:
-            item_name = item.item_name
-            qty = item.qty
-            if item_name not in item_qty:
-                item_qty[item_name] = 0
-            item_qty[item_name] += qty
-
-    favorite_items = [
-        {"item_name": item_name, "qty": qty} for item_name, qty in item_qty.items()
-    ]
-    return favorite_items
-
-@frappe.whitelist()
 def getPosProfile():
     branchName = getBranch()
     waiter = frappe.session.user

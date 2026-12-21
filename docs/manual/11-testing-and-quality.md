@@ -29,14 +29,20 @@ About 25 minutes. Keep the Mac awake (a sleeping Mac pauses Docker, and every te
 
 If it says the copy already exists, run `sh e2e/drop_copy.sh` first.
 
-**Read the result like this:** every Python line ends with `OK`; the browser line says `84 passed`; every monkey line says
+**Read the result like this:** every Python line ends with `OK`; the browser line says `96 passed`; every monkey line says
 `0 different problems`. Anything else: do not ship.
+
+## 11.2a Fresh install check
+
+`sh e2e/fresh_install.sh` makes a brand-new throwaway site and installs ERPNext, HRMS and Trevo on it, the same steps as
+`INSTALLATION.md`. It must end with `FRESH-INSTALL-DONE`. Run it after you add a settings screen or a default value: a
+default that points at a record only a used site has (for example a Mode of Payment) passes on a copy of a real site and
+stops a new customer's install. `sh e2e/fresh_install.sh drop` removes the site.
 
 ## 11.3 Python tests
 
 | Module | Tests | Covers |
 |---|---:|---|
-| `payment_terminal` | 6 | Card terminal hook |
 | `self_ordering` | 27 | The guest API: tokens, sessions, menu, order, limits |
 | `trevo_guest_orders` | 27 | Table must be open, waiter accepts or declines, expiry, limits, who may do what, rules page |
 | `trevo_dashboard` | 29 | Dashboard numbers and the needs-attention list |
@@ -46,7 +52,9 @@ If it says the copy already exists, run `sh e2e/drop_copy.sh` first.
 | `trevo_service_line`, `trevo_waiter_print` | 12, 19 | Service lines, waiter slip |
 | `trevo_readiness`, `trevo_menu_import` | 8, 8 | Ready to open?, CSV import |
 | `trevo_fonepay` | 41 | Fonepay against a pretend Fonepay |
-| `trevo_stock`, `trevo_pnl` | 11, 11 | Stock, recipes, profit and day costs |
+| `trevo_stock`, `trevo_pnl` | 18, 11 | Stock, recipes, profit and day costs |
+| `trevo_stations` | 14 | Kitchen stations, dishes that reach no kitchen, a branch with no kitchen |
+| `trevo_receipt` | 5 | The printed bill: summary lines, discount, credit note, no copy line |
 | `trevo_loyalty_offers` | 47 | Offers, codes, guest points |
 
 Run one by hand (turn tests on for the **copy** only):
@@ -66,7 +74,7 @@ menu import, offers) run as plain Python from `sites/`:
 
 Tests that must save for real (guest ordering opens a session and commits) put the settings back in `tearDown`.
 
-## 11.4 Browser tests (80)
+## 11.4 Browser tests (96)
 
 | File | Checks |
 |---|---|
@@ -79,6 +87,9 @@ Tests that must save for real (guest ordering opens a session and commits) put t
 | `guest-points-offers.spec.ts` | Offers lower a bill and stop when off; Buy 1 get 1; points earned and used |
 | `kitchen-less.spec.ts` | A cafe: the sample cafe sends cakes and bottles to the counter; cake-only and mixed orders; a waiter clears a table (reason needed, kitchen food refused, stuck table freed); Recall (paid bill refused, the setting); Close day is findable; the POS Clear table menu |
 | `kitchen-steps.spec.ts` | Kitchen kinds, saved as the Frappe Workflow; your own step stays after reload |
+| `discount.spec.ts` | Percent and amount discount at payment, the limits, the discount on the printed slip |
+| `ready-notifications.spec.ts` | A ready dish rings the waiter; Taken clears only that one |
+| `kitchen-stations.spec.ts` | The manager picks a station for a dish; each station's screen shows only its own ticket; a dish that reaches no kitchen is named |
 | `tutorial.spec.ts` | The README tutorial steps (sample = 42 dishes, 6 tables; Stock tabs; Fonepay fields) |
 | `zz-cafe-branches.spec.ts` | Runs after z-close: three no-kitchen cafes added by the owner in one step each, their own staff, selling, a cafe cannot reach another's tables or till, closing cancels unpaid orders and frees tables, Bring them back, the dashboard goes to Open POS Session, and the books per cafe (cost center, VAT, closing) |
 | `z-close.spec.ts` | Runs last: every bill is in a Sales Invoice or credit note, each balances in the ledger, each cooked dish took its ingredients (cakes and bottles have no recipe), a day cost is a Journal Entry |
@@ -106,10 +117,11 @@ site. Its first runs found the refund screen asking for more than was sold; it n
 Real printers, real Fonepay (needs the bank's test access), installing on an iPhone, offline on a real phone, a real
 busy night. Do `docs/GO_LIVE_CHECKLIST.md` for these, **with cash only on the first day**.
 
-## 11.7 Last full result (17 Dec 2026, a clean copy of the real site)
+## 11.7 Last full result (21 Dec 2026, a clean copy of the real site)
 
-- Python: all 18 modules `OK` (counter items 16, multi-branch 9, pnl 11, stock 11, offers 47, Fonepay 41, ...).
-- Browser: 84 of 84 passed, including three cafes and a fourth with its own PAN (`zz-cafe-branches.spec.ts`, 12 steps) and the day close.
+- Python: all 14 modules `OK` (stock 18, counter items 16, reports 17, stations 14, pnl 11, branches 7, receipt 5, ...).
+- Browser: 96 of 96 passed, including the kitchen stations, discounts, ready-dish notifications, three cafes and a fourth with its own PAN, and the day close.
+- A brand-new site installs the app with `sh e2e/fresh_install.sh` (ERPNext, HRMS, Trevo, migrate).
 - Random clicks, 90 s each as manager, waiter, cashier and kitchen: 0 problems.
 - Known rare event: a payment can meet the background job that posts the previous bill and the database rolls the payment back whole
   (error 1213, deadlock). Pressing Pay again works; nothing is half saved.

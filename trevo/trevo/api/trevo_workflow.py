@@ -59,31 +59,6 @@ def save_recall_minutes(minutes):
 	return value
 
 
-@frappe.whitelist(methods=["GET"])
-def get_workflow():
-	"""Old name, kept for callers: see trevo_kitchen_flow.get_kitchen_flow."""
-	_check_manager()
-	from trevo.trevo.api.trevo_kitchen_flow import get_kitchen_flow
-
-	return {**get_kitchen_flow(), "preset": frappe.db.get_single_value(SETTINGS, "preset") or "Restaurant"}
-
-
-@frappe.whitelist(methods=["POST"])
-def save_workflow(preset, notify_waiter=None, track_delivery=None, serve_before_payment=None):
-	"""Old name, kept for callers: the old preset names map to the new templates."""
-	from trevo.trevo.api.trevo_kitchen_flow import OLD_PRESETS, TEMPLATES, _steps_saved, save_kitchen_flow
-
-	template = OLD_PRESETS.get(preset, preset)
-	if template in TEMPLATES:
-		return save_kitchen_flow(template=template)
-	return save_kitchen_flow(
-		steps=frappe.as_json(_steps_saved()),
-		notify_waiter=notify_waiter,
-		track_delivery=track_delivery,
-		serve_before_payment=serve_before_payment,
-	)
-
-
 def check_served_before_payment(doc, method=None):
 	"""POS Invoice before_submit: with the strict switch on, every kitchen ticket must be confirmed at the table."""
 	if doc.get("is_return") or not get_switches()["serve_before_payment"]:

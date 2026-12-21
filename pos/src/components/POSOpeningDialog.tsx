@@ -7,7 +7,6 @@ import {
   UserX,
   MapPin,
   Monitor,
-  ArrowRight,
   Lock,
 } from 'lucide-react';
 import { Button } from '@trevo/ui';
@@ -23,7 +22,6 @@ interface POSOpeningDialogProps {
   posProfileName?: string;
   canAccessDesk: boolean;
   onRetry: () => void;
-  onContinue: () => void;
   /**
    * Only meaningful for state='dailyClosePending'. When provided, this
    * cashier has POS Closing Entry submit permission on the pending session
@@ -53,7 +51,6 @@ const POSOpeningDialog = ({
   posProfileName,
   canAccessDesk,
   onRetry,
-  onContinue,
   onCloseNow,
 }: POSOpeningDialogProps) => {
   const handleSwitchToDesk = () => {

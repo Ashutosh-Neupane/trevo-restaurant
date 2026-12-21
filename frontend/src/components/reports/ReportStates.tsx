@@ -70,7 +70,7 @@ function show(text: string, p: Parsed, n: number): string {
  * after a refresh). Keeps the text format it was given, e.g. "Rs 1,50,627". The last frame is
  * always the exact text. Reduced motion: the value simply appears.
  */
-export function CountUp({ value, duration = 600 }: { value: string | number; duration?: number }) {
+function CountUp({ value, duration = 600 }: { value: string | number; duration?: number }) {
   const text = String(value);
   const from = useRef<number | null>(null);
   const [shown, setShown] = useState(() => {

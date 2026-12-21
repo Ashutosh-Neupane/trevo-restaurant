@@ -24,6 +24,11 @@ if "QA QR" not in [r.mode_of_payment for r in p.payments]: p.append("payments",{
 p.custom_enable_discount = 1; p.save()
 # Start from a free floor: an order left open on the real site must not sit on the tests' tables (copy only).
 for name in frappe.get_all("POS Invoice", filters={"docstatus": 0}, pluck="name"):
+    # The kitchen tickets of a deleted bill go too: the next new bill reuses its number and would inherit them.
+    for kot in frappe.get_all("Trevo KOT", filters={"invoice": name}, pluck="name"):
+        # submitted documents cannot be deleted through Frappe; this is a throwaway copy
+        frappe.db.delete("Trevo KOT Items", {"parent": kot})
+        frappe.db.delete("Trevo KOT", {"name": kot})
     frappe.delete_doc("POS Invoice", name, force=True, ignore_permissions=True)
 frappe.db.set_value("Trevo Table", {"occupied": 1}, "occupied", 0)
 # Guest QR ordering for the tests: the Nepal Street profile on, with the usual rules (copy only).

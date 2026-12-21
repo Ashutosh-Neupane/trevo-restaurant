@@ -73,7 +73,7 @@ Three ways to print a slip. The counter (billing counter) chooses.
 |---|---|
 | **Kitchen ticket** | The kitchen's printer, when *KOT print* is on. *Block takeaway KOT* stops tickets for take-away orders. |
 | **Waiter slip** | An optional slip for the waiter when the order is sent (*Waiter print*) |
-| **Estimate and bill** | The billing printer. The estimate uses the *Trevo Estimate* format, the bill the *Trevo Receipt* format (a merged bill has its own). |
+| **Estimate and bill** | The billing printer. The estimate uses the *Trevo Estimate* format, the bill the *Trevo Receipt* format (a merged bill has its own). The bill is an 80 mm slip: name and PAN, bill type, bill number, date and Miti, the dishes, then Gross, Discount, Taxable, VAT, Net, how it was paid, the amount in words. *Copy of original* is not on our slips: the `trevo_compliance` app counts the prints and words the reprints of the Sales Invoice (its *IRD Sales Invoice* format). |
 
 Ways to reach a printer: **network printer** (the server sends the job to its IP and port), **QZ Tray** (a program on the
 cashier's computer, with signed print jobs; the QZ host is set per counter), or the **browser** print dialog as a

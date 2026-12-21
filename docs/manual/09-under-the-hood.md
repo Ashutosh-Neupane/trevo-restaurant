@@ -65,12 +65,12 @@ trevo_rename/                   <- one git repository (the Frappe app "trevo" li
 | Kitchen | `Trevo Production Unit`, `Trevo Production Item Groups`, `Trevo KOT`, `Trevo KOT Items`, `Trevo KOT Error Log`, `KDS Order Type`, `Trevo Workflow Settings` |
 | Till | `Sub POS Closing`, `Sub POS Closing Payment`, `Sub POS Invoices`, `Trevo POS Checklist Log`, `Trevo Checklist Item`, `Trevo Checklist Log Item`, `Trevo Printer Settings`, `Trevo Merged POS Invoice Detail` |
 | People | `Trevo User` (child of Branch: user, room), `Role Permitted` (child) |
-| Money | `Trevo Fonepay Settings`, `Trevo Fonepay Payment`, `Trevo Fonepay Log`, `Trevo Payment Terminal`, `Trevo Payment Terminal Transaction`, `Trevo Day Expense` |
+| Money | `Trevo Fonepay Settings`, `Trevo Fonepay Payment`, `Trevo Fonepay Log`, `Trevo Day Expense` |
 | Reports | `Trevo Report Settings` (day-end hour), `Trevo Report Access` |
 | Guest ordering | `Trevo Self Ordering Profile`, `Trevo Ordering Device`, `Trevo Ordering Session`, `Trevo Service Request`, `Trevo Guest Order` |
 | Setup | `Trevo Sample Record` (what the sample created, so it can be removed), `Aggregator Settings` |
 
-**ERPNext documents Trevo adds fields to** (Custom Fields, kept in `fixtures/custom_field.json` and in code):
+**ERPNext documents Trevo adds fields to** (Custom Fields). They are made in four places and a fresh install gets the same set as a used site: `fixtures/custom_field.json` (loaded on migrate), `setup_customizations.py` (on install), and the `ensure_custom_fields` functions listed under `after_migrate` in `hooks.py`, each next to the feature that owns the field. Fields of the IRD and CBMS rules (Pragyapanpatra, HS code, CBMS status, print count) belong to the `trevo_compliance` app, not to Trevo:
 
 | Document | Fields added (meaning) |
 |---|---|
@@ -131,7 +131,7 @@ progress), and a print channel for browser print.
 | `trevo_kitchen_flow`, `trevo_workflow` | Kitchen steps as a Frappe Workflow; the switches |
 | `trevo_order_requests` | Safe retries: the request id on every send and "add items to a running order" |
 | `trevo_payments` | Checks on how a bill is paid; the Payments settings; pay later; guest accounts |
-| `trevo_fonepay`, `payment_terminal` | Fonepay dynamic QR; card terminal hook |
+| `trevo_fonepay` | Fonepay dynamic QR |
 | `trevo_refunds` | Manager-PIN refunds and the cashier-session accounting |
 | `trevo_invoicing`, `trevo_closing`, `trevo_business_day` | Sales Invoice timing, closing the till, the business day |
 | `trevo_print`, `trevo_waiter_print` | Print rules, network printing, QZ signing, estimate vs bill |

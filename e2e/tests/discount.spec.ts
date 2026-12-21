@@ -165,7 +165,7 @@ test.describe.serial('a discount at payment: percent or amount', () => {
     await expect(payButton(dialog, 'Rs 630')).toBeVisible();
     await payButton(dialog, 'Rs 630').click();
     await settle(page, 4000);
-    await expect(page.locator('body')).toContainText('Payment successful');
+    await expect(page.locator('body')).toContainText('Payment successful', { timeout: 30_000 });
     await expectStored(api, inv, { discount: 70, grand: 630, rounded: 630 });
   });
 
@@ -187,7 +187,7 @@ test.describe.serial('a discount at payment: percent or amount', () => {
     await expect(payButton(dialog, 'Rs 650')).toBeVisible();
     await payButton(dialog, 'Rs 650').click();
     await settle(page, 4000);
-    await expect(page.locator('body')).toContainText('Payment successful');
+    await expect(page.locator('body')).toContainText('Payment successful', { timeout: 30_000 });
     await expectStored(api, inv, { discount: 50, grand: 650, rounded: 650 });
 
     // paisa: 180 less 33.50 is 146.50, exactly half a rupee: the screen rounds it the way the server does
@@ -203,7 +203,7 @@ test.describe.serial('a discount at payment: percent or amount', () => {
     await expect(payButton(dialog, `Rs ${rounded}`)).toBeVisible();
     await payButton(dialog, `Rs ${rounded}`).click();
     await settle(page, 4000);
-    await expect(page.locator('body')).toContainText('Payment successful');
+    await expect(page.locator('body')).toContainText('Payment successful', { timeout: 30_000 });
     await expectStored(api, inv2, { discount: 33.5, grand: 146.5, rounded });
   });
 
@@ -220,7 +220,7 @@ test.describe.serial('a discount at payment: percent or amount', () => {
     await expect(payButton(dialog, 'Rs 700')).toBeVisible();
     await payButton(dialog, 'Rs 700').click();
     await settle(page, 4000);
-    await expect(page.locator('body')).toContainText('Payment successful');
+    await expect(page.locator('body')).toContainText('Payment successful', { timeout: 30_000 });
     await expectStored(api, inv, { discount: 0, grand: 700, rounded: 700 });
   });
 

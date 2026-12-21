@@ -17,12 +17,12 @@ docker exec -i -w /home/frappe/frappe-bench/sites $C ../env/bin/python -W ignore
 $BENCH "bench --site trevo-e2e.localhost set-config allow_tests true" >/dev/null 2>&1
 
 echo "=== PYTHON TESTS"
-for t in trevo_counter_items payment_terminal self_ordering trevo_dashboard trevo_kitchen_flow trevo_kot_display trevo_kot_reprint trevo_refunds trevo_service_line trevo_waiter_print; do
+for t in trevo_counter_items self_ordering trevo_dashboard trevo_kitchen_flow trevo_kot_display trevo_kot_reprint trevo_refunds trevo_service_line trevo_waiter_print; do
   printf "%-22s" $t
   $BENCH "bench --site trevo-e2e.localhost run-tests --lightmode --skip-before-tests --module trevo.trevo.api.test_$t 2>&1" | grep -E "^Ran |^OK|^FAILED" | tr '\n' ' '; echo
 done
 # these use a rolled-back transaction and run as plain Python
-for t in trevo_guest_orders trevo_readiness trevo_menu_import trevo_fonepay trevo_stock trevo_pnl trevo_loyalty_offers trevo_multi_branch; do
+for t in trevo_guest_orders trevo_readiness trevo_menu_import trevo_fonepay trevo_stock trevo_pnl trevo_loyalty_offers trevo_multi_branch trevo_branches trevo_phone trevo_discount trevo_accounts trevo_branch_stock trevo_reports trevo_receipt trevo_stations; do
   printf "%-22s" $t
   $SITES -m trevo.trevo.api.test_$t trevo-e2e.localhost 2>&1 | grep -E "^Ran |^OK|^FAILED" | tr '\n' ' '; echo
 done

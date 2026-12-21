@@ -1,5 +1,5 @@
 /** Nepali SIM numbers: 10 digits starting 96, 97 or 98 (+977 and spaces or dashes are allowed when typing). */
-export const NEPAL_MOBILE = /^9[678]\d{8}$/;
+const NEPAL_MOBILE = /^9[678]\d{8}$/;
 
 /** Only what a phone number may hold while typing; letters are dropped. */
 export const typedPhone = (raw: string): string => raw.replace(/[^\d+\-\s()]/g, '').slice(0, 17);

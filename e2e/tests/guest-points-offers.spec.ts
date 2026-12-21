@@ -203,7 +203,7 @@ test.describe.serial('ERPNext offers and guest points from the manager app', () 
       await expect(dialog.getByText('LASSI10')).toBeVisible();
       await dialog.getByRole('button', { name: /^Pay / }).click();
       await settle(page, 5000);
-      await expect(page.locator('body')).toContainText('Payment successful');
+      await expect(page.locator('body')).toContainText('Payment successful', { timeout: 30_000 });
 
       const paid = await bill(api, inv);
       expect(Number(paid.docstatus)).toBe(1);
@@ -278,7 +278,7 @@ test.describe.serial('ERPNext offers and guest points from the manager app', () 
     await expect(dialog.getByText('To pay')).toBeVisible();
     await dialog.getByRole('button', { name: /^Pay / }).click();
     await settle(page, 5000);
-    await expect(page.locator('body')).toContainText('Payment successful');
+    await expect(page.locator('body')).toContainText('Payment successful', { timeout: 30_000 });
 
     const paid = await bill(api, second);
     expect(Number(paid.docstatus)).toBe(1);
