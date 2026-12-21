@@ -1,6 +1,8 @@
 import React from 'react';
 import { Building2, CalendarClock, Map, UtensilsCrossed, X } from 'lucide-react';
-import { Button, Input } from '@trevo/ui';
+import { Button, Input, showToast } from '@trevo/ui';
+import { parseFrappeError } from '@trevo/core';
+import { giveOwnNumbers } from '../../services/branches';
 import { Switch } from '../ui/switch';
 import { SearchableSelect } from '../common/SearchableSelect';
 import type { BranchData, BranchForm, RestaurantData, RestaurantForm, TaxOfficeForm } from './branchTypes';
@@ -53,7 +55,20 @@ export const BranchInfoSection: React.FC<Pick<BranchSectionProps, 'branchForm' |
   </div>
 );
 
-export const RestaurantInfoSection: React.FC<Pick<BranchSectionProps, 'restaurantForm' | 'setRestaurantForm' | 'restaurantData' | 'isEditMode'>> = ({ restaurantForm, setRestaurantForm, restaurantData, isEditMode }) => {
+export const RestaurantInfoSection: React.FC<Pick<BranchSectionProps, 'restaurantForm' | 'setRestaurantForm' | 'restaurantData' | 'isEditMode'> & { onNumbersFixed: () => void }> = ({ restaurantForm, setRestaurantForm, restaurantData, isEditMode, onNumbersFixed }) => {
+  const [fixing, setFixing] = React.useState(false);
+  const fixNumbers = async () => {
+    setFixing(true);
+    try {
+      await giveOwnNumbers();
+      showToast.success('Every branch now has its own numbers');
+      onNumbersFixed();
+    } catch (err) {
+      showToast.error(parseFrappeError(err, 'Could not give the branches their own numbers'));
+    } finally {
+      setFixing(false);
+    }
+  };
   const setTaxOffice = (change: Partial<TaxOfficeForm>) =>
     setRestaurantForm((p) => (p.tax_office ? { ...p, tax_office: { ...p.tax_office, ...change } } : p));
   return (
@@ -93,6 +108,15 @@ export const RestaurantInfoSection: React.FC<Pick<BranchSectionProps, 'restauran
           disabled={!isEditMode || !restaurantData}
         />
         <p className="text-xs text-gray-500">Each branch counts its own kitchen tickets, bills and delivery-app orders. Use a different prefix for every branch.</p>
+        {restaurantForm.series_shared && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-2">
+            <p>Another branch uses the same kitchen-ticket or delivery-app prefix, so their numbers mix.</p>
+            <Button type="button" size="sm" variant="outline" onClick={fixNumbers} disabled={fixing}>
+              {fixing ? 'Working...' : 'Give every branch its own numbers'}
+            </Button>
+            <p className="text-amber-800">The oldest branch keeps its numbers. Nothing is renumbered; only new tickets and orders change. Unsaved changes on this page are lost.</p>
+          </div>
+        )}
       </div>
       <div className="flex items-start gap-2 md:mt-7">
         <Switch

@@ -66,13 +66,10 @@ def _check_manager():
 
 
 def _branch(branch):
-	"""'All branches' is fine when the site has one restaurant; with several, the caller must pick."""
-	if branch in (None, "", "all"):
-		branches = frappe.get_all("Trevo Restaurant", pluck="branch", limit=2)
-		if len(branches) == 1:
-			return branches[0]
-		frappe.throw(_("Pick a branch first."))
-	return branch
+	"""'All branches' is fine when the site has one restaurant or the person sees one branch; with several, the caller must pick."""
+	from trevo.trevo.api.trevo_setup import the_one_branch
+
+	return the_one_branch(branch)
 
 
 def counter_groups():

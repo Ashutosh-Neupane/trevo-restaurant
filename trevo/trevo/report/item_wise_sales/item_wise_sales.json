@@ -34,7 +34,7 @@
  "idx": 0,
  "is_standard": "Yes",
  "letter_head": null,
- "modified": "2026-09-02 19:18:24.143628",
+ "modified": "2026-12-21 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Trevo",
  "name": "Item Wise Sales",
@@ -47,13 +47,7 @@
  "report_type": "Query Report",
  "roles": [
   {
-   "role": "Accounts Manager"
-  },
-  {
-   "role": "Accounts User"
-  },
-  {
-   "role": "Trevo Manager"
+   "role": "System Manager"
   },
   {
    "role": "Trevo Admin"

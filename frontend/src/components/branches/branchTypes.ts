@@ -31,6 +31,10 @@ interface OrderTypeMenuRecord {
 }
 
 export interface RestaurantData {
+  /** Loaded with the details (not fields of the Trevo Restaurant record): used to see what changed. */
+  kot_prefix?: string;
+  own_tax_series?: number;
+  tax_office?: Omit<TaxOfficeForm, 'password'> | null;
   name: string;
   company?: string;
   invoice_series_prefix?: string;
@@ -64,6 +68,8 @@ export interface RestaurantForm {
   /** Kitchen-ticket prefix and own tax-invoice numbers: kept on the branch's counters, saved with the details. */
   kot_prefix: string;
   own_tax_series: number;
+  /** Another branch uses this branch's delivery-app or kitchen-ticket prefix. */
+  series_shared: boolean;
   active_menu: string;
   default_room: string;
   room_wise_menu: number;
@@ -101,6 +107,7 @@ export const createEmptyRestaurantForm = (): RestaurantForm => ({
   tax_id: '',
   kot_prefix: '',
   own_tax_series: 0,
+  series_shared: false,
   active_menu: '',
   default_room: '',
   room_wise_menu: 0,

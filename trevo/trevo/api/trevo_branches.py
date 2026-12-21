@@ -59,6 +59,41 @@ def _source(copy_from):
 
 
 @frappe.whitelist(methods=["POST"])
+def give_own_numbers():
+	"""Branches made before each branch counted its own numbers may share a delivery-app or kitchen-ticket prefix, so
+	their numbers mix. The oldest branch keeps what it has; every other branch gets its own, from its bill prefix
+	(CL- becomes CL-AGG- and CL-KOT-). Only the numbers of future documents change: nothing is renumbered."""
+	_check_owner()
+	rests = frappe.get_all(
+		"Trevo Restaurant",
+		fields=["name", "branch", "invoice_series_prefix", "aggregator_series_prefix"],
+		order_by="creation asc",
+	)
+	changed, seen_agg, seen_kot = [], set(), set()
+	for r in rests:
+		profiles = frappe.get_all(
+			"POS Profile", filters={"branch": r.branch}, fields=["name", "custom_kot_naming_series"], order_by="creation asc"
+		)
+		own = {"branch": r.branch}
+		agg = r.aggregator_series_prefix or ""
+		if not agg or agg in seen_agg:
+			agg = f"{r.invoice_series_prefix}AGG-"
+			frappe.db.set_value("Trevo Restaurant", r.name, "aggregator_series_prefix", agg)
+			own["aggregator_prefix"] = agg
+		seen_agg.add(agg)
+		for p in profiles:
+			kot = p.custom_kot_naming_series or ""
+			if not kot or kot in seen_kot:
+				kot = f"{r.invoice_series_prefix}KOT-"
+				frappe.db.set_value("POS Profile", p.name, "custom_kot_naming_series", kot)
+				own["kot_prefix"] = kot
+			seen_kot.add(kot)
+		if len(own) > 1:
+			changed.append(own)
+	return {"changed": changed}
+
+
+@frappe.whitelist(methods=["POST"])
 def add_branch(branch_name, tables=6, copy_from=None, invoice_prefix=None, address=None, **asked):
 	"""Make a whole branch: Branch, cost center, warehouse, room, tables, menu, restaurant and billing counter.
 

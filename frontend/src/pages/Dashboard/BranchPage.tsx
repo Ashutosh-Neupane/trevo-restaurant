@@ -156,6 +156,7 @@ export const BranchPage: React.FC = () => {
   if (selectedBranch) {
     return (
       <BranchDetailView
+        onNumbersFixed={() => fetchDetails(selectedBranch.name)}
         selectedBranch={selectedBranch}
         branchForm={branchForm}
         setBranchForm={setBranchForm}

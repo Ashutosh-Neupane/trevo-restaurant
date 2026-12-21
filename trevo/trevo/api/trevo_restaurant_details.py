@@ -54,10 +54,13 @@ def _series(branch):
 	"""The other numbers a branch counts on its own: kitchen tickets, and the tax invoices made when the day is closed."""
 	profiles = _profiles(branch)
 	first = profiles[0] if profiles else {}
-	return {
-		"kot_prefix": first.get("custom_kot_naming_series") or "",
-		"own_tax_series": cint(first.get("restaurant_prefix")),
-	}
+	kot = first.get("custom_kot_naming_series") or ""
+	agg = frappe.db.get_value("Trevo Restaurant", {"branch": branch}, "aggregator_series_prefix") or ""
+	shared = bool(
+		(kot and frappe.db.exists("POS Profile", {"custom_kot_naming_series": kot, "branch": ("!=", branch)}))
+		or (agg and frappe.db.exists("Trevo Restaurant", {"aggregator_series_prefix": agg, "branch": ("!=", branch)}))
+	)
+	return {"kot_prefix": kot, "own_tax_series": cint(first.get("restaurant_prefix")), "shared": shared}
 
 
 def _save_series(branch, asked):

@@ -4,10 +4,8 @@ import './index.css'
 import App from './App.tsx'
 import KitchenApp, { isKitchenPath } from './kitchen/KitchenApp'
 import { initI18n } from './i18n'
-import { initPrinting } from '@trevo/core'
 import { stopNumberInputScroll } from '@trevo/ui'
 
-initPrinting({ signKey: '' })
 stopNumberInputScroll()
 
 initI18n().then(() => {

@@ -24,3 +24,4 @@ trevo.patches.v2_0.trevo_day_expense_journal
 trevo.patches.v2_0.trevo_stock_flag_on_submit
 trevo.patches.v2_0.trevo_staff_pin_encrypted
 trevo.patches.v2_0.trevo_remove_payment_terminal
+trevo.patches.v2_0.trevo_remove_websocket_print_page

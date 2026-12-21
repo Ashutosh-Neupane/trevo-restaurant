@@ -1,28 +1,40 @@
 import qz from 'qz-tray';
-import axios from 'axios';
-import { KEYUTIL, KJUR, stob64, hextorstr } from 'jsrsasign';
+import { call } from '../frappe/client';
+import type { FrappeResponse } from '../frappe/client';
+import { parseFrappeError } from '../frappe/errors';
 
-let injectedSignKey: string | null = null;
+const PRINT_API = 'trevo.trevo.api.trevo_print';
 
-export function initPrinting(opts: { signKey: string }) {
-  injectedSignKey = opts.signKey;
-}
+/**
+ * QZ Tray asks for a certificate and for a signature on every request.
+ * Both come from the server. The private key stays in the site config on the server
+ * and never reaches the browser: the POS only sends the text to sign and gets the signature back.
+ */
+function setupQzSecurity(): void {
+  qz.security.setCertificatePromise((resolve: (data: string) => void, reject: (err?: string) => void) => {
+    call
+      .post<FrappeResponse<string | null>>(`${PRINT_API}.qz_certificate`)
+      .then((res) => {
+        if (res?.message) resolve(res.message);
+        else reject('QZ printing is not set up on the server: the QZ certificate (qz_cert) is missing in the site config.');
+      })
+      .catch((err) => reject('Could not get the QZ certificate from the server: ' + parseFrappeError(err)));
+  });
 
-function ensureSignKey(): string {
-  if (!injectedSignKey) {
-    throw new Error(
-      'QZ printing has not been initialized. Call initPrinting({ signKey: ... }) before using printWithQz.'
-    );
-  }
-  return injectedSignKey;
+  qz.security.setSignatureAlgorithm('SHA512');
+  qz.security.setSignaturePromise((toSign: string) => (resolve: (sig: string) => void, reject: (err?: string) => void) => {
+    call
+      .post<FrappeResponse<string | null>>(`${PRINT_API}.signature_promise`, { toSign })
+      .then((res) => {
+        if (res?.message) resolve(res.message);
+        else reject('The server did not return a signature for QZ printing.');
+      })
+      .catch((err) => reject('The server could not sign the print job: ' + parseFrappeError(err)));
+  });
 }
 
 export async function loadQzPrinter(host: string): Promise<void> {
-  qz.security.setCertificatePromise((resolve: (data: string) => void, reject: (err?: string) => void) => {
-    axios.get('/assets/trevo/files/cert.pem')
-      .then(({ data }) => resolve(data))
-      .catch((err) => reject('Error fetching certificate: ' + String(err)));
-  });
+  setupQzSecurity();
   if (!qz.websocket.isActive()) {
     await qz.websocket.connect({ host, usingSecure: false });
   }
@@ -33,21 +45,8 @@ export function disconnectQzPrinter(): void {
 }
 
 export async function printWithQz(host: string, htmlToPrint: string): Promise<void> {
-  const signKey = ensureSignKey();
-
-  qz.security.setSignatureAlgorithm('SHA512');
-  qz.security.setSignaturePromise((toSign: string) => (resolve: (sig: string) => void, reject: (err?: string) => void) => {
-    try {
-      const pk = KEYUTIL.getKey(signKey);
-      const sig = new KJUR.crypto.Signature({ alg: 'SHA512withRSA' });
-      sig.init(pk);
-      sig.updateString(toSign);
-      const hex = sig.sign();
-      resolve(stob64(hextorstr(hex)));
-    } catch (err) {
-      reject(String(err));
-    }
-  });
+  // The signature promise must be set before the first print, also when QZ is already connected.
+  setupQzSecurity();
 
   const printing = async () => {
     const printer = await qz.printers.getDefault();

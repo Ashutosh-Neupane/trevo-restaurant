@@ -14,6 +14,32 @@ PROTECTED_ROLES = {"System Manager", "Trevo Admin"}
 MIN_PASSWORD_LENGTH = 8
 
 
+@frappe.whitelist(methods=["GET"])
+def list_captains(search=None, limit=20):
+	"""Names of the enabled restaurant staff, to hand a table to another captain. Names only: the User record itself
+	(email, last login, address) is not shown to a cashier or a waiter."""
+	if frappe.session.user == "Guest":
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	if not ({"Trevo Cashier", "Trevo Captain", "Trevo Manager", "Trevo Admin", "System Manager"} & set(frappe.get_roles())):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	limit = max(1, min(cint(limit) or 20, 50))
+	like = f"%{(search or '').strip()}%"
+	users = frappe.db.sql(
+		"""SELECT DISTINCT u.name, u.full_name FROM `tabUser` u JOIN `tabHas Role` r ON r.parent = u.name AND r.parenttype = 'User'
+		WHERE u.enabled = 1 AND u.name NOT IN ('Administrator', 'Guest') AND r.role IN %(roles)s
+		AND (u.name LIKE %(like)s OR u.full_name LIKE %(like)s) ORDER BY u.full_name LIMIT %(limit)s""",
+		{"roles": STAFF_ROLES, "like": like, "limit": limit},
+		as_dict=True,
+	)
+	from trevo.trevo.api.trevo_setup import permitted_branches
+
+	allowed = permitted_branches()
+	if allowed is not None:  # a person limited to some branches only sees the staff of those branches
+		mine = set(frappe.get_all("User Permission", filters={"allow": "Branch", "for_value": ["in", allowed or [""]]}, pluck="user"))
+		users = [u for u in users if u["name"] in mine]
+	return users
+
+
 @frappe.whitelist(methods=["POST"])
 def save_staff(email, first_name, role, last_name=None, password=None, enabled=1, branch=None, is_new=0):
 	"""Create or update a person who works in a branch, ready to sign in and work."""

@@ -16,7 +16,7 @@ const BRANCH_API = 'trevo.trevo.api.trevo_branches';
 interface BillDetails {
   address: string;
   pan: string;
-  series?: { kot_prefix: string; own_tax_series: number };
+  series?: { kot_prefix: string; own_tax_series: number; shared?: boolean };
   tax_office?: { environment: string; user_name: string; has_password: boolean; auto_sync: number } | null;
 }
 
@@ -113,6 +113,9 @@ export async function loadBranchDetails(branchName: string): Promise<BranchDetai
     const restaurantRes = await call<FrappeResponse<RestaurantData>>('frappe.client.get', { doctype: 'Trevo Restaurant', name: found[0].name });
     const restaurant = restaurantRes.message;
     restaurant.tax_id = details.pan;
+    restaurant.kot_prefix = details.series?.kot_prefix || '';
+    restaurant.own_tax_series = details.series?.own_tax_series || 0;
+    restaurant.tax_office = details.tax_office || null;
     return {
       branch,
       branchForm,
@@ -123,6 +126,7 @@ export async function loadBranchDetails(branchName: string): Promise<BranchDetai
         tax_id: restaurant.tax_id || '',
         kot_prefix: details.series?.kot_prefix || '',
         own_tax_series: details.series?.own_tax_series || 0,
+        series_shared: !!details.series?.shared,
         active_menu: restaurant.active_menu || '',
         default_room: restaurant.default_room || '',
         room_wise_menu: restaurant.room_wise_menu || 0,
@@ -173,6 +177,9 @@ const orderTypeMenus = (rows: MenuRow[] | undefined) =>
     trevo_menu: row.menu || row.trevo_menu || '',
   }));
 
+const taxOfficeSnapshot = (t: TaxOfficeForm | null | undefined) =>
+  t ? { environment: t.environment || '', user_name: (t.user_name || '').trim(), password: t.password ? 'changed' : '', auto_sync: t.auto_sync ? 1 : 0 } : null;
+
 /** What is saved right now, in the same shape as `formSnapshot`, to see if anything changed. */
 export function savedSnapshot(selected: BranchData, branch: BranchData | null, restaurant: RestaurantData | null): Snapshot {
   return {
@@ -187,6 +194,9 @@ export function savedSnapshot(selected: BranchData, branch: BranchData | null, r
     invoice_series_prefix: (restaurant?.invoice_series_prefix || '').trim(),
     aggregator_series_prefix: (restaurant?.aggregator_series_prefix || '').trim(),
     tax_id: (restaurant?.tax_id || '').trim(),
+    kot_prefix: (restaurant?.kot_prefix || '').trim(),
+    own_tax_series: restaurant?.own_tax_series ? 1 : 0,
+    tax_office: taxOfficeSnapshot(restaurant?.tax_office ? { ...restaurant.tax_office, password: '' } : null),
     active_menu: restaurant?.active_menu || '',
     default_room: restaurant?.default_room || '',
     room_wise_menu: restaurant?.room_wise_menu ? 1 : 0,
@@ -211,6 +221,9 @@ export function formSnapshot(branchForm: BranchForm, restaurantForm: RestaurantF
     invoice_series_prefix: (restaurantForm.invoice_series_prefix || '').trim(),
     aggregator_series_prefix: (restaurantForm.aggregator_series_prefix || '').trim(),
     tax_id: (restaurantForm.tax_id || '').trim(),
+    kot_prefix: (restaurantForm.kot_prefix || '').trim(),
+    own_tax_series: restaurantForm.own_tax_series ? 1 : 0,
+    tax_office: taxOfficeSnapshot(restaurantForm.tax_office),
     active_menu: restaurantForm.active_menu || '',
     default_room: restaurantForm.default_room || '',
     room_wise_menu: restaurantForm.room_wise_menu ? 1 : 0,
@@ -263,6 +276,9 @@ export async function saveBranch(
       default_tax_template: restaurantForm.default_tax_template,
     };
     delete updatedDoc.tax_id;
+    delete updatedDoc.kot_prefix;
+    delete updatedDoc.own_tax_series;
+    delete updatedDoc.tax_office;
     await call('frappe.client.save', { doc: updatedDoc });
     // After the restaurant save: this also updates the restaurant record.
     await call.post(`${DETAILS_API}.save_details`, {
@@ -274,4 +290,10 @@ export async function saveBranch(
     });
   }
   return branchName;
+}
+
+/** Give every branch its own delivery-app and kitchen-ticket numbers (the oldest keeps its own). */
+export async function giveOwnNumbers(): Promise<number> {
+  const res = await call.post<FrappeResponse<{ changed: unknown[] }>>(`${BRANCH_API}.give_own_numbers`, {});
+  return res.message?.changed?.length ?? 0;
 }

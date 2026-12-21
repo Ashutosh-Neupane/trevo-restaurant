@@ -159,6 +159,10 @@ def submit_setup(payload=None, **kwargs):
     if frappe.session.user == "Guest":
         frappe.throw("Not permitted")
 
+    from trevo.trevo.api.minimal.business_setup import _only_the_owner
+
+    _only_the_owner()
+
     if cint(frappe.db.get_single_value("System Settings", "setup_complete")):
         frappe.throw("Setup already completed")
 

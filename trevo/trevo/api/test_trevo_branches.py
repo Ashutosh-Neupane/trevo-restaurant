@@ -116,6 +116,26 @@ class TestAddBranch(unittest.TestCase):
 		doc.save(ignore_permissions=True)
 		self.assertTrue(out)
 
+	def test_branches_that_share_numbers_get_their_own_and_the_oldest_keeps_its_own(self):
+		first = self._first()
+		a = trevo_branches.add_branch("Zz Share One", tables=1)
+		b = trevo_branches.add_branch("Zz Share Two", tables=1)
+		# the old way: every branch on the same delivery-app and kitchen-ticket prefix
+		for name in ("Zz Share One", "Zz Share Two"):
+			frappe.db.set_value("Trevo Restaurant", name, "aggregator_series_prefix", "AGG-")
+			frappe.db.set_value("POS Profile", {"branch": name}, "custom_kot_naming_series", "KOT-")
+		before_first = frappe.db.get_value("Trevo Restaurant", first.name, "aggregator_series_prefix")
+		out = trevo_branches.give_own_numbers()
+		self.assertTrue(out["changed"])
+		aggs = frappe.get_all("Trevo Restaurant", pluck="aggregator_series_prefix")
+		kots = frappe.get_all("POS Profile", filters={"disabled": 0}, pluck="custom_kot_naming_series")
+		self.assertEqual(len(aggs), len(set(aggs)), "delivery-app prefixes are now different")
+		self.assertEqual(len(kots), len(set(kots)), "kitchen-ticket prefixes are now different")
+		self.assertEqual(frappe.db.get_value("Trevo Restaurant", first.name, "aggregator_series_prefix"), before_first)
+		self.assertEqual(frappe.db.get_value("Trevo Restaurant", "Zz Share Two", "aggregator_series_prefix"), b["invoice_prefix"] + "AGG-")
+		self.assertTrue(a and b)
+		self.assertEqual(trevo_branches.give_own_numbers()["changed"], [], "a second tap changes nothing")
+
 
 if __name__ == "__main__":
 	frappe.init(site=sys.argv[1])

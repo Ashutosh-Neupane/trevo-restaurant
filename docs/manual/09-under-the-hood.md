@@ -34,7 +34,7 @@ trevo_rename/                   <- one git repository (the Frappe app "trevo" li
 |   |   |-- report_api/         <- the report queries (sales, customers, employees, IRD...)
 |   |   |-- controllers/        <- sign-in redirects and the setup wizard hand-off
 |   |   |-- utils/              <- Nepali (BS) dates
-|   |   |-- custom/ print_format/ page/ sidebar/ workspace/   <- Frappe customisations, the desk tile, and the print formats (Trevo Receipt, Estimate, KOT, Tax Invoice, Waiter slip, Merged bill)
+|   |   |-- custom/ print_format/ sidebar/ workspace/   <- Frappe customisations, the desk tile, and the print formats (Trevo Receipt, Estimate, KOT, Tax Invoice, Waiter slip, Merged bill)
 |   |   `-- sample_menu.py, sample_photos.csv                  <- the sample restaurant
 |   |-- patches/ patches.txt    <- one-time data fixes that run on migrate
 |   |-- fixtures/               <- exported Custom Fields, roles, property setters
@@ -121,7 +121,7 @@ refund, safe-retry, offer and kitchen-flow custom fields and the workflow exist.
 
 **Realtime (Socket.IO)** events: `kot_update_<branch>_<kitchen>` (kitchen screens), `trevo_kot_ready` (waiter notified),
 `trevo_guest_order` (a guest order is waiting), `reload_ro` (refresh an order), `trevo_configure_progress` (setup wizard
-progress), and a print channel for browser print.
+progress).
 
 ## 9.5 The server modules (`trevo/trevo/api/`)
 
@@ -142,7 +142,7 @@ progress), and a print channel for browser print.
 | `trevo_menu`, `self_ordering`, `trevo_guest_orders` | Public menu and QR codes; guest-safe ordering; the waiter side of guest orders |
 | `trevo_dashboard`, `dashboard`, `trevo_readiness`, `trevo_setup`, `trevo_staff`, `trevo_access` | Dashboards, readiness list, site shape, staff, report access |
 | `table_reservation`, `reservation_scheduler` | Reservations and no-show job |
-| `trevo_walkin`, `trevo_service_line`, `trevo_ird`, `button_permission` | The shared walk-in guest, service lines, IRD schema, a button right |
+| `trevo_walkin`, `trevo_service_line`, `trevo_ird` | The shared walk-in guest, service lines, IRD schema |
 
 `trevo_pos/api.py` is the POS's main API. `doctype/trevo_order/trevo_order.py` holds the order logic: sync an order, cancel,
 merge and unmerge tables, split bill, transfer table or captain, release tables, `make_invoice` (the payment).
@@ -193,5 +193,13 @@ merge and unmerge tables, split bill, transfer table or captain, release tables,
 ## 9.10 Printing path
 
 `trevo_print.py`: `check_paid_before_bill` (the rule), `mark_printed`, `network_printing` (server to printer IP and port),
-`select_network_printer` (which printer for this bill), `qz_certificate` and `signature_promise` (QZ Tray signing; the
-private key stays on the server). The React side is `pos/src/lib/print.ts` and `@trevo/core` print transport.
+`select_network_printer` (which printer for this bill), `qz_certificate` and `signature_promise` (QZ Tray signing).
+The React side is `pos/src/lib/print.ts` and the print transport in `@trevo/core` (`packages/core/src/print/qz.ts`).
+
+**QZ Tray signing.** QZ Tray wants a certificate and a signature on every print job. Both come from the server. The
+private key stays in the site config (`qz_private_key`, the PEM text or a file name in the site's `private` folder) and
+never reaches a browser. The certificate is `qz_cert` in the site config. The POS asks `qz_certificate` for the
+certificate and `signature_promise` to sign each job. Only signed-in users with a till role (Administrator, System
+Manager, Trevo Admin, Manager, Cashier or Captain) may ask for a signature. If `qz_cert` or `qz_private_key` is missing,
+the print stops with a message that says so. The old Desk print scripts and the Desk page `websocket-print` are removed;
+a patch deletes the page record from old sites.

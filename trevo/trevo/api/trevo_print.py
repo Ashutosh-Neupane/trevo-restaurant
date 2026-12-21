@@ -160,22 +160,6 @@ def qz_print_update(invoice):
 
 
 @frappe.whitelist()
-def print_pos_page(doctype, name, print_format):
-    doc_to_check = frappe.get_doc(doctype, name)
-    if not frappe.has_permission(doctype, "write", doc=doc_to_check):
-        frappe.throw(_("Not permitted to print this document"), frappe.PermissionError)
-
-    check_paid_before_bill(name, print_format)
-    data = {"name": name, "doctype": doctype, "print_format": print_format}
-
-    branch = frappe.db.get_value("POS Invoice", name, "branch")
-    print_channel = "{}_{}".format("print", branch)
-    frappe.publish_realtime(print_channel, {"data": data})
-
-    mark_printed(name)
-
-
-@frappe.whitelist()
 def qz_certificate():
     site_config = frappe.get_site_config()
     qz_key_value = site_config.get("qz_cert")
@@ -191,6 +175,7 @@ QZ_SIGNING_ROLES = {
     "Trevo Admin",
     "Trevo Manager",
     "Trevo Cashier",
+    "Trevo Captain",  # waiters print estimates
 }
 
 

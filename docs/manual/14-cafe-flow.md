@@ -374,6 +374,26 @@ One company and one PAN does not mean one book of numbers. Each branch has its o
 - *Ready to open?* shows **Bill numbers per branch**: a to-do that names the shared prefix when two branches share one (an older site where every branch shares `AGG-` or `KOT-`), a tick when every branch has its own.
 - An older branch keeps what it has until someone edits it; nothing is renumbered, old documents keep their names.
 
+## 14.18c Who sees which branch's books
+
+A branch manager should see their own branch, not the whole company. Trevo does this with Frappe's own **User Permission** on the **branch**, its **cost center**
+and its **stock room (warehouse)**. The one on the branch limits the reports of the manager app (IRD, profit, sales); the other two limit in every list and report that respects permissions: General Ledger, Trial Balance, Profit and Loss,
+Balance Sheet, Stock Ledger, Sales Register and Item-wise Sales Register in the back office. A person who works in several branches must pick one branch first in a report.
+
+| Person | Sees |
+|---|---|
+| Owner (System Manager or Trevo Admin), Administrator | every branch |
+| Trevo Manager, Accounts User or Accounts Manager who works in one or more branches | only the cost centers and stock rooms of those branches |
+| Accountant who works in no branch | the whole company |
+| Cashier, waiter, kitchen | not limited (they never open the books) |
+
+- Nothing to type: when you add a person to a branch, or take them off, or change their roles, Trevo keeps the permissions in step (Trevo marks the ones it made; permissions
+  you typed by hand are never changed). They are also brought up to date at every update (`bench migrate`).
+- The old desk reports (Daywise Sales, Time Wise Sales and the others) read the database directly and could not be limited, so they are for owners only now.
+  Branch managers use the Reports in the manager app, which are limited to the branch.
+- **Known limit:** ERPNext's own **Stock Balance** report does not follow the warehouse limit, so a branch manager who opens it in the back office sees all warehouses.
+  The stock screens in the manager app (Stock & recipes) are limited to the branch.
+
 ## 14.19 Phone numbers (Nepali SIMs) and changing the customer
 
 **Phone numbers.** Wherever the POS asks for a phone number (new customer, table reservation), the number must be a Nepali mobile number: **10 digits starting

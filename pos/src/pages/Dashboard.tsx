@@ -292,7 +292,8 @@ export default function Dashboard() {
         window.open('/kitchen', '_blank', 'noopener');
         break;
       case 'stock':
-        window.location.assign(action.target);
+        // a page of this site only ("/x", not "//other.site" or "javascript:")
+        if (/^\/(?![/\\])/.test(action.target)) window.location.assign(action.target);
         break;
       case 'desk':
         window.open(action.target, '_blank', 'noopener');

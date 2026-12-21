@@ -70,8 +70,6 @@ trevo/
 │   │   ├── trevo_kot_validation.py     ← Scheduled KOT validation (every minute)
 │   │   ├── trevo_kot_notification.py   ← Order delay notifications
 │   │   └── trevo_menu_course_validation.py ← Course priority validation
-│   └── page/
-│       └── websocket_print/          ← Real-time print via websocket
 │
 ├── www/                  ← Web page Python context providers
 │   ├── pos.py            ← Boot context for /pos page
@@ -79,10 +77,9 @@ trevo/
 │
 ├── public/               ← Static assets served by Frappe
 │   ├── js/               ← Client-side JS injected via hooks.py
-│   │   ├── quick_entry.js            ← POS quick entry customisation
-│   │   ├── pos_print.js              ← Standard POS print customisation
-│   │   ├── trevo_pos_kot.js            ← KOT related JS
-│   │   └── sign-message.js / jsrsasign-all-min.js  ← QZ Tray signing
+│   │   ├── quick_entry.js            ← Customer quick entry customisation (Desk)
+│   │   ├── setup_redirect.js         ← Send an unfinished site to the setup wizard
+│   │   └── setup_wizard.js           ← Setup wizard tweak
 │   ├── pos/              ← Built React POS assets (output of `cd pos && yarn build`)
 │
 ├── fixtures/             ← Data fixtures exported via `bench export-fixtures`
@@ -178,7 +175,7 @@ All frontends are served as Frappe web pages. Route rules in `hooks.py` (`websit
 
 ### QZ Tray
 - Thermal printing uses QZ Tray (desktop app). The POS sends signed print jobs.
-- Signing keys: `public/js/sign-message.js` + `jsrsasign-all-min.js`
+- Certificate and signing are done by the server: `trevo_print.qz_certificate` (site config `qz_cert`) and `trevo_print.signature_promise` (site config `qz_private_key`). The key never reaches the browser.
 - QZ host is configured per POS Profile (`qz_host` field).
 
 ---
@@ -193,7 +190,7 @@ All frontends are served as Frappe web pages. Route rules in `hooks.py` (`websit
 
 Shared code for the React apps lives in `packages/`:
 - `@trevo/ui` — components (`import { Button, Dialog, ... } from '@trevo/ui'`), theme tokens (`@import '@trevo/ui/styles/theme.css'`), Tailwind preset (`presets: [preset]` from `@trevo/ui/tailwind-preset`). Consumer Tailwind configs must include `"../packages/ui/src/**/*.{ts,tsx}"` in `content`.
-- `@trevo/core` — frappe client (`call`/`db`/`auth`), auth/role helpers, `storage`, formatting, QZ print transport. Printing requires `initPrinting({ signKey })` at app startup; the signing key stays in the consuming app (never in `packages/`).
+- `@trevo/core` — frappe client (`call`/`db`/`auth`), auth/role helpers, `storage`, formatting, QZ print transport (the server gives the certificate and signs each print job).
 
 Build commands:
 ```bash

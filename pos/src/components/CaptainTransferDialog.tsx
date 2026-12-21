@@ -12,7 +12,7 @@ import { Button } from '@trevo/ui';
 import { cn } from '@trevo/ui';
 import { t } from '../i18n';
 import { Spinner } from '@trevo/ui';
-import { db } from '@trevo/core';
+import { call } from '@trevo/core';
 
 interface CaptainTransferDialogProps {
   open: boolean;
@@ -68,22 +68,13 @@ const CaptainTransferDialog = ({
     setLoadError(null);
 
     const q = debouncedSearch.trim();
-    const pattern = q ? `%${q}%` : '%';
 
-    db.getDocList('User', {
-      fields: ['name', 'full_name'],
-      filters: [['enabled', '=', 1]],
-      orFilters: [
-        ['name', 'like', pattern],
-        ['full_name', 'like', pattern],
-      ],
-      limit: SEARCH_LIMIT,
-      orderBy: { field: 'full_name', order: 'asc' },
-    } as unknown as Parameters<typeof db.getDocList>[1])
+    call
+      .get<{ message: CaptainOption[] }>('trevo.trevo.api.trevo_staff.list_captains', { search: q, limit: SEARCH_LIMIT })
       .then((rows) => {
         if (cancelled) return;
         setCandidates(
-          (rows as CaptainOption[]).filter((row) => row.name !== currentCaptain)
+          (rows.message ?? []).filter((row) => row.name !== currentCaptain)
         );
       })
       .catch((err) => {

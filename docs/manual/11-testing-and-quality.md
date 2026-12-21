@@ -29,7 +29,7 @@ About 25 minutes. Keep the Mac awake (a sleeping Mac pauses Docker, and every te
 
 If it says the copy already exists, run `sh e2e/drop_copy.sh` first.
 
-**Read the result like this:** every Python line ends with `OK`; the browser line says `96 passed`; every monkey line says
+**Read the result like this:** every Python line ends with `OK`; the browser line says `98 passed`; every monkey line says
 `0 different problems`. Anything else: do not ship.
 
 ## 11.2a Fresh install check
@@ -56,6 +56,8 @@ stops a new customer's install. `sh e2e/fresh_install.sh drop` removes the site.
 | `trevo_stations` | 14 | Kitchen stations, dishes that reach no kitchen, a branch with no kitchen |
 | `trevo_receipt` | 5 | The printed bill: summary lines, discount, credit note, no copy line |
 | `trevo_pan` | 14 | Where the PAN comes from (company, else the tax-office setup), the Tax office block on Restaurant details, auto-send rules, per-branch kitchen-ticket prefix |
+| `trevo_books_access` | 9 | A branch manager or accountant sees the books of their own branch only (ledger, stock ledger, the app's branch scope); an owner sees all; hand-typed permissions are kept |
+| `trevo_print` | 4 | Who may ask the server to sign a QZ print job; the old Desk print endpoints are gone |
 | `trevo_loyalty_offers` | 47 | Offers, codes, guest points |
 
 Run one by hand (turn tests on for the **copy** only):
@@ -75,7 +77,7 @@ menu import, offers) run as plain Python from `sites/`:
 
 Tests that must save for real (guest ordering opens a session and commits) put the settings back in `tearDown`.
 
-## 11.4 Browser tests (96)
+## 11.4 Browser tests (98)
 
 | File | Checks |
 |---|---|
@@ -93,6 +95,7 @@ Tests that must save for real (guest ordering opens a session and commits) put t
 | `kitchen-stations.spec.ts` | The manager picks a station for a dish; each station's screen shows only its own ticket; a dish that reaches no kitchen is named |
 | `tutorial.spec.ts` | The README tutorial steps (sample = 42 dishes, 6 tables; Stock tabs; Fonepay fields) |
 | `zz-cafe-branches.spec.ts` | Runs after z-close: three no-kitchen cafes added by the owner in one step each, their own staff, selling, a cafe cannot reach another's tables or till, closing cancels unpaid orders and frees tables, Bring them back, the dashboard goes to Open POS Session, and the books per cafe (cost center, VAT, closing) |
+| `zz-restaurant-details.spec.ts` | Restaurant info: the kitchen-ticket prefix, the own tax-invoice numbers, the PAN and the tax-office block are saved even when they are the only change; the password is never shown again |
 | `z-close.spec.ts` | Runs last: every bill is in a Sales Invoice or credit note, each balances in the ledger, each cooked dish took its ingredients (cakes and bottles have no recipe), a day cost is a Journal Entry |
 
 Notes you will otherwise trip over:
@@ -113,6 +116,27 @@ It clicks and types at random (odd text, huge numbers, Escape, Enter, Tab) for 9
 page error, console error, server error and blank screen. The same seed repeats the same run. It refuses to run on the real
 site. Its first runs found the refund screen asking for more than was sold; it now says "Only N can be returned" itself.
 
+## 11.5a Money, load and attack tests (`e2e/money`, `e2e/security`)
+
+Run on the throwaway copy only (each script refuses the real site). All are part of `sh e2e/full_round.sh`.
+
+| Script | What it does | Pass means |
+|---|---|---|
+| `money/money_fuzz.py [bills] [seed]` | Random bills through the real HTTP API: 1-4 dishes, 1-5 each, no / % / Rs discount, cash or split payment. An independent calculator (price list only; the client sends a rate of 1) checks every bill. | Price = price list x qty whatever rate the client sent; grand total, VAT, discount and change correct; a second payment on a paid bill refused; qty 0, negative, over 1000, unknown dish, unknown way to pay, negative payment all refused; the till expects exactly the cash taken. |
+| `money/concurrency.py [workers] [bills]` | Several cashiers sell and pay at once; three people pay the same bill at the same moment. | No error, no repeated bill number, exactly one winner per contested bill, one payment row. |
+| `security/authz_matrix.py` | Calls every server endpoint as guest, cashier, waiter, manager and owner. | Printed matrix, reviewed by hand. |
+| `security/guest_http.py` | Over HTTP with no login, every endpoint that is not marked for guests. | All answer 403 (208 of 229 endpoints; the 21 guest ones are the QR ordering, public menu and site name). |
+| `security/attacks.py` | A cashier asking for other people's data or for more rights, SQL in list fields and sorting, forged QR sessions, repeated wrong passwords, response headers, files that must not be public. | 0 HOLE lines. Accepted and printed as INFO: a cashier can read role names and the company name and PAN (printed on every receipt). |
+
+Python `test_trevo_security` keeps the rules in place: the exact list of guest endpoints, the setup steps owner-only,
+a cashier sees only their own User record (the POS asks the server for captain names), security headers.
+Passwords: Frappe locks an account for 60 seconds after repeated wrong passwords.
+
+Found and fixed by these tests: setup steps (create user, company, branch) could be called by any signed-in person;
+an order of 1,000,000,000 portions was accepted (now 1,000 a line); a cashier could read every coworker's email, last login
+and last IP; no browser protection headers; open-redirect guards on two server-supplied links; 11 npm advisories
+(10 fixed; React Router 6 still lists one that is fixed only in version 7 and does not apply: the app never navigates to a typed address).
+
 ## 11.6 What the tests cannot check
 
 Real printers, real Fonepay (needs the bank's test access), installing on an iPhone, offline on a real phone, a real
@@ -121,7 +145,7 @@ busy night. Do `docs/GO_LIVE_CHECKLIST.md` for these, **with cash only on the fi
 ## 11.7 Last full result (21 Dec 2026, a clean copy of the real site)
 
 - Python: all 14 modules `OK` (stock 18, counter items 16, reports 17, stations 14, pnl 11, branches 7, receipt 5, ...).
-- Browser: 96 of 96 passed, including the kitchen stations, discounts, ready-dish notifications, three cafes in one company (a branch with its own PAN is refused), and the day close.
+- Browser: 98 of 98 passed, including the kitchen stations, discounts, ready-dish notifications, three cafes in one company (a branch with its own PAN is refused), and the day close.
 - A brand-new site installs the app with `sh e2e/fresh_install.sh` (ERPNext, HRMS, Trevo, migrate).
 - Random clicks, 90 s each as manager, waiter, cashier and kitchen: 0 problems.
 - Known rare event: a payment can meet the background job that posts the previous bill and the database rolls the payment back whole

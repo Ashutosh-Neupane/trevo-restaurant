@@ -39,13 +39,10 @@ def _profile_of_branch(branch):
 
 
 def _one_branch(branch):
-	"""'All' or nothing is fine on a one-restaurant site; with several the caller must say which."""
-	if branch in (None, "", "all"):
-		branches = frappe.get_all("Trevo Restaurant", pluck="branch", limit=2)
-		if len(branches) == 1:
-			return branches[0]
-		frappe.throw(_("Pick a branch first."))
-	return branch
+	"""'All' or nothing is fine on a one-restaurant site or for a person limited to one branch; otherwise the caller must say which."""
+	from trevo.trevo.api.trevo_setup import the_one_branch
+
+	return the_one_branch(branch)
 
 
 def _row(req):

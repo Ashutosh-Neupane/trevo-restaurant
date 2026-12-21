@@ -54,6 +54,23 @@ def scope_branch(branch):
     return branch
 
 
+def the_one_branch(branch):
+    """The one branch a screen works on. A named branch is returned as it is (the caller checks it). "All" or nothing
+    means the only branch the user may see; with several to choose from the caller must say which. A site with one
+    restaurant needs no choice."""
+    if branch not in (None, "", "all"):
+        return branch
+    allowed = permitted_branches()
+    if allowed is not None:
+        if len(allowed) == 1:
+            return allowed[0]
+        frappe.throw(frappe._("Pick a branch first."))
+    branches = frappe.get_all("Trevo Restaurant", pluck="branch", limit=2)
+    if len(branches) == 1:
+        return branches[0]
+    frappe.throw(frappe._("Pick a branch first."))
+
+
 def branch_scoped(fn):
     """Decorator for a whitelisted report or screen with a `branch` argument: runs scope_branch on it first.
     Put it under @frappe.whitelist()."""

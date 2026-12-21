@@ -8,6 +8,6 @@ export { parseFrappeError } from './frappe/errors';
 export type { User, PosProfileCombined } from './types';
 export { storage } from './storage';
 export { getCurrencySymbol, formatCurrency, formatCompactCurrency, formatInvoiceTime, flt } from './format';
-export { initPrinting, loadQzPrinter, disconnectQzPrinter, printWithQz } from './print/qz';
+export { loadQzPrinter, disconnectQzPrinter, printWithQz } from './print/qz';
 export { validateFieldValue } from './utils/validateField';
 export type { ValidationMessages } from './utils/validateField';

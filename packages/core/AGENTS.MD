@@ -6,7 +6,7 @@
 
 - **Workspace package** (yarn classic workspaces, declared at repo root). Consumed as `"@trevo/core": "*"`.
 - **Source-linked**: `package.json` `exports` points directly at `./src/index.ts`. There is no build step — the consuming app's Vite/TypeScript (`moduleResolution: "bundler"`) compiles the package source. Edits are picked up instantly by `vite dev`.
-- **Peer dependencies**: `frappe-js-sdk`, `axios`, `qz-tray`, `jsrsasign` — the consuming app must declare them (see §4).
+- **Peer dependencies**: `frappe-js-sdk`, `axios`, `qz-tray` — the consuming app must declare them (see §4).
 - Typecheck standalone with `yarn workspace @trevo/core typecheck`.
 
 The React component counterpart is `@trevo/ui` (`packages/ui/`): components, theme tokens, Tailwind preset. `@trevo/ui` does **not** depend on `@trevo/core`.
@@ -24,7 +24,7 @@ packages/core/src/
 ├── storage.ts          ← storage: localStorage wrapper (+ POS-profile helpers)
 ├── format.ts           ← formatCurrency(), formatInvoiceTime()
 └── print/
-    └── qz.ts           ← initPrinting(), loadQzPrinter(), printWithQz(), disconnectQzPrinter()
+    └── qz.ts           ← loadQzPrinter(), printWithQz(), disconnectQzPrinter()
 ```
 
 ## 3. Features and usage
@@ -65,22 +65,15 @@ All take the shared `User` and `PosProfileCombined` types from `types.ts` (struc
 ### QZ-Tray printing (`print/qz.ts`)
 Transport + signing mechanics only; domain print orchestration (e.g. pos's `printOrder`) stays in the app.
 
-- `initPrinting({ signKey })` — **must be called once at app startup before any print**. The RSA signing key is injected; it lives in the consuming app (e.g. `pos/privateKey.ts`) and must NEVER be moved into `packages/`. `printWithQz` throws a clear error if used uninitialized.
-- `printWithQz(host, html)` — signs (SHA512withRSA via jsrsasign), connects if needed, prints HTML to the default printer.
-- `loadQzPrinter(host)` / `disconnectQzPrinter()` — explicit websocket lifecycle. The certificate is fetched from `/assets/trevo/files/cert.pem`.
-
-```ts
-// main.tsx
-import { initPrinting } from '@trevo/core';
-import { privateKey } from '../privateKey';
-initPrinting({ signKey: privateKey });
-```
+- `printWithQz(host, html)` — sets up the certificate and signing, connects if needed, prints HTML to the default printer.
+- `loadQzPrinter(host)` / `disconnectQzPrinter()` — explicit websocket lifecycle.
+- **Certificate and signature come from the server**: the certificate from `trevo.trevo.api.trevo_print.qz_certificate` (site config `qz_cert`), each signature from `trevo.trevo.api.trevo_print.signature_promise` (site config `qz_private_key`, role-checked). The private key never reaches the browser, so there is nothing to initialise at app start. If the server has no certificate or key, the print fails with a clear message.
 
 ## 4. Rules for agents
 
 - **Import only from the barrel** `'@trevo/core'`, never deep paths into `src/`.
 - **Keep it framework-agnostic**: no React, no JSX, no app state, no domain API wrappers (order/table/invoice APIs belong in the app, e.g. `pos/src/lib/`).
-- **Peer deps**: anything imported at module level here must be a `peerDependency` (with a matching `devDependency` for standalone typecheck), and every consuming app must declare it — the barrel pulls all modules, so even a non-printing app currently needs `qz-tray`/`jsrsasign`/`axios` at build time. If that becomes painful, split subpath exports (e.g. `@trevo/core/print`) rather than dropping the peers.
-- **No secrets**: keys, certs, and credentials stay in consuming apps and are injected (the `initPrinting` pattern).
+- **Peer deps**: anything imported at module level here must be a `peerDependency` (with a matching `devDependency` for standalone typecheck), and every consuming app must declare it — the barrel pulls all modules, so even a non-printing app currently needs `qz-tray`/`axios` at build time. If that becomes painful, split subpath exports (e.g. `@trevo/core/print`) rather than dropping the peers.
+- **No secrets**: keys and credentials never go into the browser or into `packages/`. QZ signing is done by the server.
 - **Don't rename exports** without updating all consumers (`pos/`, `frontend/`) in the same change; run `yarn workspace @trevo/core typecheck` plus each app's `tsc -b` and `yarn build`.
 - `import.meta.env` usage is confined to `frappe/client.ts` — keep it that way (it ties the file to Vite consumers; the factory's explicit `baseUrl` parameter is the escape hatch).

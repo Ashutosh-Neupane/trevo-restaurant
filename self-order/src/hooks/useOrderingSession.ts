@@ -217,7 +217,8 @@ export function useOrderingSession(initialContext?: OrderingContext) {
     try {
       const result = await createPaymentRequest(context.session)
       setPaymentRequest(result)
-      if (result.payment_url) {
+      // Only an https page (the payment provider) or a page of this site: never a javascript: or data: address.
+      if (result.payment_url && /^(https:\/\/|\/(?![/\\]))/i.test(result.payment_url)) {
         window.location.href = result.payment_url
       }
     } catch (err) {

@@ -391,24 +391,6 @@ def release_tables_if_settled(restaurant_table, custom_merged_tables=None, ignor
         frappe.db.set_value("Trevo Table", table, TABLE_RELEASE_FIELDS, update_modified=False)
 
 
-@frappe.whitelist()
-def release_tables_after_print(invoice):
-
-    invoice_doc = frappe.get_doc(
-        "POS Invoice",
-        invoice,
-    )
-
-    if not frappe.has_permission("POS Invoice", "write", doc=invoice_doc):
-        frappe.throw(_("Not permitted to release tables for this invoice"), frappe.PermissionError)
-
-    # Payment frees the table. Never free it for an unpaid order, or under new guests.
-    if invoice_doc.docstatus == 1 and invoice_doc.restaurant_table:
-        _free_tables_if_no_open_invoices(invoice_doc.restaurant_table, invoice_doc.custom_merged_tables)
-
-    return True
-
-
 def _has_open_pos_invoices_for_cluster(tables):
 
     if not tables:
@@ -853,6 +835,9 @@ def get_order_invoice(table=None, invoiceNo=None, order_type=None, is_payment=No
     return invoice
 
 
+MAX_QTY_PER_LINE = 1000
+
+
 def price_items_for_invoice(items, price_list, pos_profile, branch, menu):
     """Resolve course and price for each item and build the invoice item dicts.
 
@@ -867,6 +852,9 @@ def price_items_for_invoice(items, price_list, pos_profile, branch, menu):
         qty = flt(d.get("qty"))
         if not math.isfinite(qty) or qty <= 0:
             frappe.throw(_("The quantity of {0} must be more than zero.").format(d.get("item_name") or d.get("item")))
+        # A typo like 1000000 portions must not become a real bill, stock movement and tax entry.
+        if qty > MAX_QTY_PER_LINE:
+            frappe.throw(_("The quantity of {0} cannot be more than {1} on one line.").format(d.get("item_name") or d.get("item"), MAX_QTY_PER_LINE))
 
         course = frappe.db.get_value("Trevo Menu Item", {"item": d.get("item"), "parent": menu}, "course")
 
@@ -1691,25 +1679,6 @@ def _with_free(rows, free):
 
 
 @frappe.whitelist()
-def item_query_restaurant(
-    doctype="Item",
-    txt="",
-    searchfield="name",
-    start=0,
-    page_len=20,
-    filters=None,
-    as_dict=False,
-):
-    """Return items that are selected in active menu of the restaurant"""
-    restaurant, menu = get_restaurant_and_menu_name(filters["table"])
-    items = frappe.db.get_all("Trevo Menu Item", ["item"], dict(parent=menu, disabled=0))
-    del filters["table"]
-    filters["name"] = ("in", [d.item for d in items])
-
-    return item_query("Item", txt, searchfield, start, page_len, filters, as_dict)
-
-
-@frappe.whitelist()
 def get_restaurant_and_menu_name(table):
     if not table:
         frappe.throw(_("Please select a table"))
@@ -1764,51 +1733,6 @@ def get_menu_name(order_type):
     else:
         menu = frappe.db.get_value("Trevo Restaurant", restaurant, "active_menu")   
     return menu  
-    
-
-@frappe.whitelist()
-def pos_opening_check():
-    
-    user = frappe.session.user
-    # Handle the administrator case differently
-    if user == "Administrator":
-        return {
-            "opening_exists": False,  # Assuming no POS opening entry is needed for Administrator
-            "cashier": None,
-            "pos_profile": None,
-        }
-    
-    details = getBranchRoom()
-    room = details[0].get('name')    # 'Beach'
-    branch = details[0].get('branch') # 'Beach'
-    
-    pos_opening_list = frappe.db.sql("""
-        SELECT DISTINCT `tabPOS Opening Entry`.name 
-        FROM `tabPOS Opening Entry`
-        INNER JOIN `tabMultiple Rooms` 
-        ON `tabMultiple Rooms`.parent = `tabPOS Opening Entry`.name
-        WHERE `tabPOS Opening Entry`.branch = %s
-        AND `tabPOS Opening Entry`.status = 'Open'
-        AND `tabPOS Opening Entry`.docstatus = 1
-        AND `tabMultiple Rooms`.room = %s
-    """, (branch, room), as_dict=True)
-    
-    
-    result = {
-        "opening_exists": len(pos_opening_list) > 0,
-        "cashier": None,
-        "pos_profile": None,
-    }
-
-    if result["opening_exists"]:
-        # If POS opening entry exists, fetch the cashier from the first entry
-        opening_entry = frappe.get_doc("POS Opening Entry", pos_opening_list[0].name)
-        result["cashier"] = (
-            opening_entry.user
-        )  # Fetch values from POS Profile linked to POS Opening Entry
-        result["pos_profile"] = opening_entry.pos_profile
-        
-    return result
 
 
 @frappe.whitelist()
@@ -1959,41 +1883,6 @@ def captain_transfer(currentCaptain, newCaptain, invoice):
     # Update the waiter field of the POS Invoice
     pos_invoice.waiter = new_captain_doc.name
     pos_invoice.save()
-
-
-@frappe.whitelist()
-def customer_favourite_item(customer_name):
-    if not frappe.has_permission("Customer", "read", customer_name):
-        frappe.throw(_("Not permitted to access this Customer"), frappe.PermissionError)
-
-    filters = {"customer": customer_name}
-    try:
-        branch = getBranch()
-        if branch:
-            filters["branch"] = branch
-    except frappe.exceptions.ValidationError:
-        pass
-
-    pos = frappe.db.get_list(
-        "POS Invoice", filters=filters, fields=["name"]
-    )
-
-    item_qty = {}
-
-    for invoice in pos:
-        pos_invoice = frappe.get_doc("POS Invoice", invoice)
-        for item in pos_invoice.items:
-            item_name = item.item_name
-            item_qty[item_name] = item_qty.get(item_name, 0) + item.qty
-
-    result = [
-        {"item_name": item_name, "qty": qty}
-        for item_name, qty in item_qty.items()
-        if qty > 1
-    ]
-    result = sorted(result, key=lambda x: x["qty"], reverse=True)[:3]
-
-    return result
 
 
 @frappe.whitelist(methods=["POST"])

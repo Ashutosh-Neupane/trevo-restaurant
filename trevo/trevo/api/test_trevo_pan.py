@@ -112,7 +112,7 @@ class TestTaxOfficeFromRestaurantDetails(unittest.TestCase):
 
 	def test_kitchen_ticket_prefix_and_own_tax_series_are_saved_per_branch(self):
 		out = details.save_details(self.branch, pan="123456789", series={"kot_prefix": "ZZ-KOT-", "own_tax_series": 1})
-		self.assertEqual(out["series"], {"kot_prefix": "ZZ-KOT-", "own_tax_series": 1})
+		self.assertEqual((out["series"]["kot_prefix"], out["series"]["own_tax_series"]), ("ZZ-KOT-", 1))
 		profiles = frappe.get_all("POS Profile", filters={"branch": self.branch}, pluck="custom_kot_naming_series")
 		self.assertTrue(profiles and all(p == "ZZ-KOT-" for p in profiles))
 

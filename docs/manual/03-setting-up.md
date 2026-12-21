@@ -134,6 +134,9 @@ Settings → **Kitchens & printers** and the billing counter. Three ways exist, 
 | **QZ Tray** | A small program on the computer; the browser sends it signed print jobs | A bill printer on the cashier's computer |
 | **Browser print** | The normal print dialog | Anything, as a backup |
 
+QZ Tray needs two entries in the site config, set once by whoever runs the server: `qz_cert` (the certificate) and
+`qz_private_key` (the private key). They stay on the server. The POS asks the server to sign each print job. See 9.10.
+
 Run the printer checks in `docs/GO_LIVE_CHECKLIST.md` section D with a real printer. Tests cannot do that.
 
 ## Step 9. Try it with a sample restaurant (optional)

@@ -25,8 +25,6 @@ add_to_apps_screen = [
 app_include_js = [
     "/assets/trevo/js/setup_redirect.js",
     "/assets/trevo/js/quick_entry.js",
-    "/assets/trevo/js/pos_print.js",
-    "/assets/trevo/js/trevo_pos_kot.js"
 ]
 
 # include js, css files in header of web template
@@ -119,13 +117,15 @@ before_uninstall = "trevo.uninstall.uninstall"
 # -----------
 # Permissions evaluated in scripted ways
 
-# permission_query_conditions = {
-# 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
-# }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+after_request = ["trevo.trevo.api.trevo_security.add_security_headers"]
+
+permission_query_conditions = {
+	"User": "trevo.trevo.api.trevo_security.user_query",
+}
+
+has_permission = {
+	"User": "trevo.trevo.api.trevo_security.user_permission",
+}
 
 # DocType Class
 # ---------------
@@ -145,6 +145,9 @@ extend_doctype_class = {
 # Hook on document methods and events
 
 doc_events = {
+    # a branch manager or accountant sees the books of their own branch only (User Permissions kept by trevo_books_access)
+    "Branch": {"on_update": "trevo.trevo.api.trevo_books_access.on_branch_update"},
+    "User": {"on_update": "trevo.trevo.api.trevo_books_access.on_user_update"},
     # the compliance app keeps its own seller PAN; an empty company PAN is filled from it (trevo_pan)
     "CBMS Setting": {"on_update": "trevo.trevo.api.trevo_pan.fill_company_pan"},
     "POS Invoice": {
@@ -174,7 +177,10 @@ doc_events = {
         ],
         "on_trash": "trevo.trevo.hooks.trevo_pos_invoice.on_trash",
     },
-    "POS Profile": {"validate": "trevo.trevo.hooks.trevo_pos_profile.validate"},
+    "POS Profile": {
+        "validate": "trevo.trevo.hooks.trevo_pos_profile.validate",
+        "on_update": "trevo.trevo.api.trevo_books_access.on_profile_update",
+    },
     "Sales Invoice": {
         "before_insert": "trevo.trevo.hooks.trevo_sales_invoice.before_insert",
         "before_validate": "trevo.trevo.hooks.trevo_sales_invoice.keep_a_payment_row",
@@ -204,6 +210,8 @@ after_migrate = [
     "trevo.trevo.hooks.trevo_sales_invoice.ensure_custom_fields",
     "trevo.trevo.api.trevo_counter_items.ensure_custom_fields",
     "trevo.trevo.api.trevo_pan.fill_company_pan",
+    "trevo.trevo.api.trevo_books_access.ensure_custom_fields",
+    "trevo.trevo.api.trevo_books_access.sync_all",
     "trevo.trevo.api.trevo_kitchen_flow.ensure_workflow",
 ]
 

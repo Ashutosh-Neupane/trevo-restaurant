@@ -20,10 +20,12 @@ interface BranchDetailViewProps {
   handleSave: () => void;
   getRowKey: (row: object) => string | number;
   onBack: () => void;
+  /** Called after every branch was given its own numbers, to load this branch again. */
+  onNumbersFixed: () => void;
 }
 
 /** One branch: opening details, menus per room and order type, reservations. */
-export const BranchDetailView: React.FC<BranchDetailViewProps> = ({ selectedBranch, branchForm, setBranchForm, restaurantForm, setRestaurantForm, restaurantData, menus, rooms, isEditMode, setIsEditMode, loading, saving, handleSave, getRowKey, onBack }) => (
+export const BranchDetailView: React.FC<BranchDetailViewProps> = ({ selectedBranch, branchForm, setBranchForm, restaurantForm, setRestaurantForm, restaurantData, menus, rooms, isEditMode, setIsEditMode, loading, saving, handleSave, getRowKey, onBack, onNumbersFixed }) => (
   <div className="enter-fade space-y-6">
     {/* Navigation & Action Header */}
     <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-gray-200">
@@ -76,7 +78,7 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({ selectedBran
     ) : (
       <Card className="space-y-8 rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-6">
         <BranchInfoSection branchForm={branchForm} setBranchForm={setBranchForm} isEditMode={isEditMode} />
-        <RestaurantInfoSection restaurantForm={restaurantForm} setRestaurantForm={setRestaurantForm} restaurantData={restaurantData} isEditMode={isEditMode} />
+        <RestaurantInfoSection restaurantForm={restaurantForm} setRestaurantForm={setRestaurantForm} restaurantData={restaurantData} isEditMode={isEditMode} onNumbersFixed={onNumbersFixed} />
         <MenuSection restaurantForm={restaurantForm} setRestaurantForm={setRestaurantForm} restaurantData={restaurantData} menus={menus} rooms={rooms} isEditMode={isEditMode} getRowKey={getRowKey} />
         <RoomSection restaurantForm={restaurantForm} setRestaurantForm={setRestaurantForm} restaurantData={restaurantData} rooms={rooms} isEditMode={isEditMode} />
         <OrderTypeMenuSection restaurantForm={restaurantForm} setRestaurantForm={setRestaurantForm} restaurantData={restaurantData} menus={menus} isEditMode={isEditMode} getRowKey={getRowKey} />

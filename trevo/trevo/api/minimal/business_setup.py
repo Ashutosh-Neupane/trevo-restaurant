@@ -40,13 +40,33 @@ def get_branches():
 
     # Oldest first: the main branch leads, new ones follow.
     branches = frappe.get_all("Branch", fields=["name", "branch"], order_by="creation asc")
+    # A person limited to some branches (User Permission on Branch) is only shown those; get_all would show all of them.
+    from trevo.trevo.api.trevo_setup import permitted_branches
+
+    allowed = permitted_branches()
+    if allowed is not None:
+        branches = [b for b in branches if b.name in allowed]
     return [
         {"id": b.name, "name": b.branch, "tax_id": pans.get(company_of.get(b.name)) or default_tax_id}
         for b in branches
     ]
 
+OWNER_ROLES = {"System Manager", "Trevo Admin"}
+SETUP_STAFF_ROLES = ("Trevo Cashier", "Trevo Captain", "Trevo Kitchen", "Trevo Manager")
+
+
+def _only_the_owner():
+    """The setup steps make companies, branches and people with full rights. Only the owner may run them: a cashier
+    or a waiter who is signed in must not be able to create a user or change the setup."""
+    if frappe.session.user != "Administrator" and not (OWNER_ROLES & set(frappe.get_roles())):
+        frappe.throw(_("Only the owner can change the setup."), frappe.PermissionError)
+
+
 @frappe.whitelist()
 def create_setup_user(email, name, password=None, role="Trevo Cashier"):
+    _only_the_owner()
+    if role not in SETUP_STAFF_ROLES:
+        frappe.throw(_("A setup user can only be a cashier, captain, kitchen or manager."))
     if frappe.db.exists("User", email):
         return {"status": "exists", "email": email}
     
@@ -67,6 +87,7 @@ def create_setup_user(email, name, password=None, role="Trevo Cashier"):
 
 @frappe.whitelist()
 def submit_configure_data(data):
+    _only_the_owner()
     if isinstance(data, str):
         data = frappe.parse_json(data)
         
