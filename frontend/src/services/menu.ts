@@ -35,6 +35,24 @@ async function setNeedsKitchen(item: string, kitchen: boolean, branch: string): 
   await call.post(`${COUNTER_API}.set_needs_kitchen`, { item, kitchen: kitchen ? 1 : 0, branch });
 }
 
+export type KitchenStation = { name: string; branch?: string | null; on: number };
+
+/** The kitchen stations a dish can be sent to (a branch's, or all of them). */
+export async function loadKitchenStations(branch: string): Promise<KitchenStation[]> {
+  const r = await call.get<FrappeResponse<KitchenStation[]>>(`${COUNTER_API}.get_kitchen_stations`, { branch });
+  return r.message || [];
+}
+
+/** The station each of these dishes was given ('' = none, goes by item group). */
+export async function loadDishStations(items: string[]): Promise<Record<string, string>> {
+  const r = await call.get<FrappeResponse<Record<string, string>>>(`${COUNTER_API}.get_dish_stations`, { items: JSON.stringify(items) });
+  return r.message;
+}
+
+async function setKitchenStation(item: string, station: string, branch: string): Promise<void> {
+  await call.post(`${COUNTER_API}.set_kitchen_station`, { item, station, branch });
+}
+
 export type CourseRecord = { name: string; icon?: string | null };
 
 // ---------- reading
@@ -194,6 +212,8 @@ export async function updateDish(editing: MenuItemRecord, form: NewItemForm, cou
     } catch (err) {
       console.error('Failed to update Item doc image', err);
     }
+    // station first: a dish with its own station is already "in a kitchen", so its item group is left alone
+    if (form.needs_kitchen !== false && form.kitchen_station !== null) await setKitchenStation(editing.item, form.kitchen_station, branch);
     if (form.needs_kitchen !== null) await setNeedsKitchen(editing.item, form.needs_kitchen, branch);
     if (variantsDirty) await saveVariants(form.target_menu, editing.item, variantRows);
   }
@@ -215,6 +235,7 @@ export async function createDishItem(form: NewItemForm, course: string, image: s
       is_stock_item: 0,
       custom_course: course,
       image: image || undefined,
+      custom_kitchen_station: form.needs_kitchen !== false && form.kitchen_station ? form.kitchen_station : undefined,
       ...dishDetails(form),
     },
   });

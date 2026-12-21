@@ -1,9 +1,10 @@
 import React from 'react';
 import { AdminTable } from '../common/AdminTable';
-import { Edit2, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Edit2, Plus, Trash2 } from 'lucide-react';
 import { Button, Input, Switch, showToast } from '@trevo/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { createEmptyItemGroupRow } from './kitchenModel';
+import type { KitchenOverview, LostDish, RoutedDish } from '../../services/kitchens';
 
 interface ItemGroupRecord {
   item_group: string;
@@ -29,13 +30,34 @@ export interface KitchenFormValues {
   branch: string;
 }
 
+const dishNames = (dishes: RoutedDish[]) => dishes.map((d) => d.item_name || d.item).join(', ');
+
+/** Which dishes a kitchen gets: the ones sent to it by name, and how many come from its item groups. */
+const KitchenDishes: React.FC<{ routed?: KitchenOverview['units'][string] }> = ({ routed }) => {
+  if (!routed || (routed.station.length === 0 && routed.group.length === 0)) return <span className="text-gray-500">—</span>;
+  return (
+    <div className="space-y-1">
+      {routed.station.length > 0 && (
+        <p><span className="font-medium text-gray-700">Sent here by name:</span> {dishNames(routed.station)}</p>
+      )}
+      {routed.group.length > 0 && (
+        <p title={dishNames(routed.group)}>
+          <span className="font-medium text-gray-700">By item group:</span>{' '}
+          {routed.group.length <= 4 ? dishNames(routed.group) : `${routed.group.length} dishes`}
+        </p>
+      )}
+    </div>
+  );
+};
+
 export const KitchenTable: React.FC<{
   units: ProductionUnitRecord[];
+  overview?: KitchenOverview | null;
   isMultiBranch: boolean;
   onEdit: (unit: ProductionUnitRecord) => void;
   onToggle: (unit: ProductionUnitRecord, on: boolean) => void;
-}> = ({ units, isMultiBranch, onEdit, onToggle }) => (
-  <AdminTable headers={[{ label: 'Kitchen & printer' }, { label: 'Branch', hidden: !isMultiBranch }, { label: 'Item Groups' }, { label: 'Kitchen is' }, { label: 'Actions', right: true }]}>
+}> = ({ units, overview, isMultiBranch, onEdit, onToggle }) => (
+  <AdminTable headers={[{ label: 'Kitchen & printer' }, { label: 'Branch', hidden: !isMultiBranch }, { label: 'Item Groups' }, { label: 'Dishes' }, { label: 'Kitchen is' }, { label: 'Actions', right: true }]}>
     {units.map((unit) => {
       let itemGroupsStr = '';
       if (Array.isArray(unit.item_groups)) {
@@ -48,6 +70,7 @@ export const KitchenTable: React.FC<{
           <td className="px-5 py-3.5 font-semibold text-gray-900" data-label="Kitchen & printer">{unit.production || unit.production_unit_name || unit.name}</td>
           {isMultiBranch && <td className="px-5 py-3.5" data-label="Branch">{unit.branch || 'Main'}</td>}
           <td className="px-5 py-3.5" data-label="Item Groups">{itemGroupsStr || <span className="text-gray-500">—</span>}</td>
+          <td className="px-5 py-3.5 text-sm text-gray-700" data-label="Dishes"><KitchenDishes routed={overview?.units[unit.name]} /></td>
           <td className="px-5 py-3.5" data-label="Kitchen is">
             <label className="inline-flex min-h-11 items-center gap-2">
               <Switch
@@ -74,6 +97,61 @@ export const KitchenTable: React.FC<{
     })}
   </AdminTable>
 );
+
+/** Yellow notice: dishes that need the kitchen but reach no kitchen. */
+export const LostDishesNotice: React.FC<{ lost: LostDish[]; onFix: () => void }> = ({ lost, onFix }) => {
+  const names = lost.map((d) => d.item_name || d.item);
+  const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ` and ${names.length - 4} more` : '');
+  return (
+    <div role="status" className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-start gap-3">
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="font-semibold text-amber-900">
+            {lost.length} {lost.length === 1 ? 'dish needs' : 'dishes need'} the kitchen but {lost.length === 1 ? 'goes' : 'go'} nowhere
+          </p>
+          <p className="text-sm text-amber-900">{shown}. Orders with {lost.length === 1 ? 'it' : 'them'} are saved, but no kitchen gets the ticket.</p>
+        </div>
+      </div>
+      <Button type="button" onClick={onFix} className="shrink-0">Fix these dishes</Button>
+    </div>
+  );
+};
+
+interface FixRowProps {
+  itemGroup: string;
+  dishes: LostDish[];
+  kitchens: { value: string; label: string }[];
+  busy: boolean;
+  onMapGroup: (unit: string) => void;
+  onSendDishes: (unit: string) => void;
+}
+
+/** One item group with dishes that go nowhere: pick a kitchen, then send the whole group or only these dishes. */
+export const FixGroupRow: React.FC<FixRowProps> = ({ itemGroup, dishes, kitchens, busy, onMapGroup, onSendDishes }) => {
+  const [unit, setUnit] = React.useState(kitchens.length === 1 ? kitchens[0].value : '');
+  const id = `fix-${itemGroup.replace(/\W+/g, '-')}`;
+  return (
+    <div className="space-y-3 rounded-xl border border-gray-200 p-4">
+      <div>
+        <p className="font-semibold text-gray-900">{dishNames(dishes)}</p>
+        <p className="text-sm text-gray-600">Item group: {itemGroup || 'none'}</p>
+      </div>
+      <div>
+        <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-gray-700">Send to kitchen</label>
+        <SearchableSelect id={id} strict value={unit} options={kitchens} placeholder="Choose a kitchen…" onChange={(_, v) => setUnit(v)} />
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button type="button" variant="outline" disabled={!unit || busy} onClick={() => onSendDishes(unit)} className="flex-1">
+          Only {dishes.length === 1 ? 'this dish' : 'these dishes'}
+        </Button>
+        <Button type="button" disabled={!unit || busy || !itemGroup} onClick={() => onMapGroup(unit)} className="flex-1">
+          Everything in {itemGroup || 'this group'}
+        </Button>
+      </div>
+    </div>
+  );
+};
 
 interface KitchenFormProps {
   values: KitchenFormValues;

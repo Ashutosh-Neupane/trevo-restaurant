@@ -83,6 +83,8 @@ export const emptyNewItem = () => ({
   description: '',
   /** false: cakes, bottles and other counter items. null: not known yet (still loading), so a save leaves it as it is. */
   needs_kitchen: true as boolean | null,
+  /** The kitchen station that cooks this dish. '' = the kitchen of its item group. null: not known yet (still loading), so a save leaves it as it is. */
+  kitchen_station: '' as string | null,
 });
 
 export type NewItemForm = ReturnType<typeof emptyNewItem>;

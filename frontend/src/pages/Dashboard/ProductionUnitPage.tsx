@@ -3,11 +3,12 @@ import { useBranchContext } from '../../context/BranchContext';
 import { Factory, Plus } from 'lucide-react';
 import { Button, showToast, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
 import { createEmptyItemGroupRow } from '../../components/kitchens/kitchenModel';
-import { KitchenForm, KitchenTable, type ItemGroupRow, type KitchenFormValues, type ProductionUnitRecord } from '../../components/kitchens/KitchenParts';
+import { FixGroupRow, KitchenForm, KitchenTable, LostDishesNotice, type ItemGroupRow, type KitchenFormValues, type ProductionUnitRecord } from '../../components/kitchens/KitchenParts';
 import { dashboardService } from '../../services/dashboard';
 import { call, parseFrappeError } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 import SideDrawer from '../../components/layout/SideDrawer';
+import { loadKitchenOverview, mapGroupToKitchen, sendDishesToKitchen, type KitchenOverview, type LostDish } from '../../services/kitchens';
 
 interface ProductionUnitForm {
   production_unit_name: string;
@@ -22,6 +23,9 @@ const ProductionUnitPage: React.FC = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [editingUnit, setEditingUnit] = useState<ProductionUnitRecord | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
+  const [overview, setOverview] = useState<KitchenOverview | null>(null);
+  const [fixOpen, setFixOpen] = useState<boolean>(false);
+  const [fixing, setFixing] = useState<boolean>(false);
 
   const [branches, setBranches] = useState<{ name: string }[]>([]);
   const [itemGroupOptions, setItemGroupOptions] = useState<{ name: string; item_group_name?: string }[]>([]);
@@ -65,8 +69,10 @@ const ProductionUnitPage: React.FC = () => {
     setLoading(true);
     try {
       const records = await dashboardService.getModuleRecords<ProductionUnitRecord>('Trevo Production Unit', activeBranchId);
+      const routed = await loadKitchenOverview(activeBranchId).catch(() => null);
       if (isCurrent()) {
         setUnits(records || []);
+        setOverview(routed);
       }
     } catch {
       if (isCurrent()) {
@@ -86,6 +92,33 @@ const ProductionUnitPage: React.FC = () => {
       active = false;
     };
   }, [fetchBranches, fetchItemGroupOptions, fetchUnits]);
+
+  const lost = overview?.lost ?? [];
+  const lostByGroup = Object.entries(
+    lost.reduce<Record<string, LostDish[]>>((acc, d) => {
+      const key = `${d.branch ?? ''}|${d.item_group ?? ''}`;
+      (acc[key] ||= []).push(d);
+      return acc;
+    }, {}),
+  );
+  const kitchenOptionsFor = (branch?: string) =>
+    units
+      .filter((u) => !u.disable && (!branch || !u.branch || u.branch === branch))
+      .map((u) => ({ value: u.name, label: u.production || u.name }));
+
+  const fixDishes = async (action: () => Promise<void>, done: string) => {
+    setFixing(true);
+    try {
+      await action();
+      showToast.success(done);
+      await fetchUnits();
+      setFixOpen(false);
+    } catch (err) {
+      showToast.error(parseFrappeError(err, 'Could not change where these dishes go'));
+    } finally {
+      setFixing(false);
+    }
+  };
 
   const openAddDrawer = () => {
     setEditingUnit(null);
@@ -276,8 +309,30 @@ const ProductionUnitPage: React.FC = () => {
           }
         />
       ) : (
-        <KitchenTable units={units} isMultiBranch={isMultiBranch} onEdit={openEditDrawer} onToggle={toggleUnit} />
+        <>
+        {lost.length > 0 && <LostDishesNotice lost={lost} onFix={() => setFixOpen(true)} />}
+        <KitchenTable units={units} overview={overview} isMultiBranch={isMultiBranch} onEdit={openEditDrawer} onToggle={toggleUnit} />
+        </>
       )}
+
+      <SideDrawer isOpen={fixOpen} onClose={() => setFixOpen(false)} title="Dishes that go nowhere">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-700">
+            These dishes need the kitchen, but their item group is in no kitchen. Choose a kitchen for each group: either only these dishes, or everything in that group.
+          </p>
+          {lostByGroup.map(([key, dishes]) => (
+            <FixGroupRow
+              key={key}
+              itemGroup={dishes[0].item_group ?? ''}
+              dishes={dishes}
+              kitchens={kitchenOptionsFor(dishes[0].branch)}
+              busy={fixing}
+              onMapGroup={(unit) => fixDishes(() => mapGroupToKitchen(unit, dishes[0].item_group ?? ''), `${dishes[0].item_group} now goes to ${unit}`)}
+              onSendDishes={(unit) => fixDishes(() => sendDishesToKitchen(dishes.map((d) => d.item), unit), `${dishes.length === 1 ? 'The dish now goes' : 'The dishes now go'} to ${unit}`)}
+            />
+          ))}
+        </div>
+      </SideDrawer>
 
       {/* Add/Edit SideDrawer */}
       <SideDrawer

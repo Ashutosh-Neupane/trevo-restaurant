@@ -319,6 +319,13 @@ const OrderPanel = () => {
       if (result?.message && typeof result.message === 'object' && 'kot_problem' in result.message) {
         showToast.error('The order is saved, but the kitchen ticket did not go through. We are trying again. Tell the kitchen if it does not appear.');
       }
+      const unrouted = result?.message && typeof result.message === 'object' ? (result.message as { kot_unrouted?: unknown }).kot_unrouted : undefined;
+      if (Array.isArray(unrouted) && unrouted.length > 0) {
+        // The sale is not blocked. These dishes reached no kitchen, so tell the waiter to pass them on.
+        const names = unrouted.map(String);
+        const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ` and ${names.length - 4} more` : '');
+        showToast.warning(`${shown} did not go to any kitchen. Tell the kitchen yourself, and ask the manager to fix it in Kitchens & printers.`);
+      }
     } catch (error) {
       console.error('Failed to sync order:', error);
       setSendError('Could not send the order. Your cart is kept. Tap Retry.');

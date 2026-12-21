@@ -124,7 +124,13 @@ def process_items_for_kot(
     pos_profile_id,
     kot_naming_series,
     kot_type,
+    unrouted=None,
 ):
+    """One ticket per kitchen. A dish goes to its own station if it has one, else to the kitchens that cook its
+    item group. `unrouted` (a list) is filled with the names of dishes that need the kitchen but reach none.
+    A branch with no kitchen on makes no ticket at all: all its dishes are counter dishes."""
+    from trevo.trevo.api.trevo_counter_items import where_dishes_go
+
     kot_items = create_order_items(items)
     pos_profile = frappe.get_doc("POS Profile", pos_profile_id)
     productions = frappe.db.get_all(
@@ -132,74 +138,48 @@ def process_items_for_kot(
     )
 
     created_kot_names = []
+    if not productions:
+        return created_kot_names
 
-    if productions:
-        all_production_item_groups = get_all_production_item_groups(pos_profile.branch)
-        # Cakes and other counter items never go to a kitchen, and that is not a mistake.
-        counter_groups = counter_item_groups()
+    routes, _has_kitchen = where_dishes_go(pos_profile.branch, [item["item_code"] for item in kot_items])
 
-        # Iterate through each item and check if item group belongs to a production unit
-        for item in kot_items:
-            item_group = frappe.db.get_value("Item", item["item_code"], "item_group")
-            item_code = item["item_code"]
-            if item_group not in all_production_item_groups and item_group not in counter_groups:
-                frappe.msgprint(
-                    f"Item group '{item_group}' for item '{item_code}' is not in any production."
-                )
-        for production in productions:
-            productionItemGroupslist = frappe.get_all(
-                "Trevo Production Item Groups",
-                fields=["item_group"],
-                filters={
-                    "parent": production.name,
-                    "parenttype": "Trevo Production Unit",
+    # Cakes and other counter items never go to a kitchen, and that is not a mistake. The others are.
+    for item in kot_items:
+        if routes[item["item_code"]]["kind"] == "lost":
+            frappe.msgprint(
+                f"Item group '{frappe.db.get_value('Item', item['item_code'], 'item_group')}' "
+                f"for item '{item['item_code']}' is not in any production."
+            )
+            if unrouted is not None and item["item_name"] not in unrouted:
+                unrouted.append(item["item_name"])
+
+    for production in productions:
+        production_items = [item for item in kot_items if production.name in routes[item["item_code"]]["units"]]
+
+        if production_items:
+            invoice_exist = frappe.db.exists(
+                "Trevo KOT",
+                {
+                    "invoice": invoice_id,
+                    "docstatus": 1,
+                    "production": production.name,
                 },
-                order_by="idx",
             )
-            productionItemGroups = [
-                item_group.item_group for item_group in productionItemGroupslist
-            ]
-            production_items = [
-                item
-                for item in kot_items
-                if frappe.db.get_value("Item", item["item_code"], "item_group")
-                in productionItemGroups
-            ]
+            if invoice_exist:
+                kot_type = "Order Modified"
 
-            if production_items:
-                invoice_exist = frappe.db.exists(
-                    "Trevo KOT",
-                    {
-                        "invoice": invoice_id,
-                        "docstatus": 1,
-                        "production": production.name,
-                    },
-                )
-                if invoice_exist:
-                    kot_type = "Order Modified"
-
-                kot_name = create_kot_doc(
-                    invoice_id,
-                    customer,
-                    restaurant_table,
-                    production_items,
-                    kot_type,
-                    comments,
-                    pos_profile_id,
-                    kot_naming_series,
-                    production.name,
-                )
-                created_kot_names.append(kot_name)
-    else:
-        # A cafe that sells only cakes and bottles has no kitchen, and needs none.
-        counter_groups = counter_item_groups()
-        if any(
-            frappe.db.get_value("Item", item["item_code"], "item_group") not in counter_groups
-            for item in kot_items
-        ):
-            frappe.throw(
-                "Create Trevo Production unit against POS Profile: %s " % pos_profile.name
+            kot_name = create_kot_doc(
+                invoice_id,
+                customer,
+                restaurant_table,
+                production_items,
+                kot_type,
+                comments,
+                pos_profile_id,
+                kot_naming_series,
+                production.name,
             )
+            created_kot_names.append(kot_name)
 
     return created_kot_names
 
@@ -225,17 +205,12 @@ def process_items_for_cancel_kot(
 
     created_kot_names = []
 
+    from trevo.trevo.api.trevo_counter_items import where_dishes_go
+
+    routes, _has_kitchen = where_dishes_go(pos_profile.branch, [item["item_code"] for item in kot_items])
+
     for production in productions:
-        productionDoc = frappe.get_doc("Trevo Production Unit", production.name)
-        productionItemGroups = [
-            item_group.item_group for item_group in productionDoc.item_groups
-        ]
-        production_items = [
-            item
-            for item in kot_items
-            if frappe.get_doc("Item", item["item_code"]).item_group
-            in productionItemGroups
-        ]
+        production_items = [item for item in kot_items if production.name in routes[item["item_code"]]["units"]]
 
         if production_items:
             kot_name = create_cancel_kot_doc(
@@ -386,6 +361,7 @@ def kot_execute(
     negative_qty_items = [item for item in final_array if int(item["qty"]) <= 0]
     total_cancel_items = negative_qty_items + removed_item
     created_kot_names = []
+    unrouted = []
 
     if positive_qty_items:
         created_kot_names.extend(
@@ -398,6 +374,7 @@ def kot_execute(
                 pos_profile_id,
                 kot_naming_series,
                 "New Order",
+                unrouted=unrouted,
             )
         )
     if total_cancel_items:
@@ -417,6 +394,9 @@ def kot_execute(
 
     if created_kot_names:
         print_combined_waiter_order_slip(invoice_id, created_kot_names, restaurant_table)
+
+    # Dishes that need the kitchen but reach no station: the caller tells the waiter. The sale is not blocked.
+    return {"kots": created_kot_names, "unrouted": unrouted}
 
 
 # Compare two arrays and return the items that are different

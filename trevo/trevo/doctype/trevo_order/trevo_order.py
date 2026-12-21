@@ -1635,8 +1635,10 @@ def sync_order(
 
     kot_problem = False
     kots_before = count_kots(invoice.name)
+    kot_unrouted = []
     try:
-        kot_execute(invoice.name, customer, table, items, past_item, comments)
+        made = kot_execute(invoice.name, customer, table, items, past_item, comments)
+        kot_unrouted = made.get("unrouted") or [] if isinstance(made, dict) else []
     except Exception as e:
         # The order is saved. Do not lose the kitchen ticket silently: log it, tell the waiter, retry in the queue.
         kot_problem = True
@@ -1657,6 +1659,9 @@ def sync_order(
     result = invoice.as_dict()
     if kot_problem:
         result["kot_problem"] = True
+    if kot_unrouted:
+        # dishes that need the kitchen but reach no kitchen: the POS shows a yellow note. The sale is not blocked.
+        result["kot_unrouted"] = kot_unrouted
     return result
 
 

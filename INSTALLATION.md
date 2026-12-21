@@ -24,7 +24,20 @@ Frappe HR is a dependency for employee management reports in Trevo
 **Install the Trevo app to your bench:**
 
 ```sh
-	bench get-app trevo <address of this repository> --branch trevo-rename
+	bench get-app trevo https://github.com/Ashutosh-Neupane/trevo-restaurant.git --branch main
+```
+
+The repository is called `trevo-restaurant` and the app inside it is called `trevo`, so the app folder will be `apps/trevo`.
+
+**Build the Trevo screens (POS, manager app, guest ordering):**
+
+These screens are written in React. They are not stored in git, so they are built once after the app is added, and again after every update:
+
+```sh
+	cd apps/trevo
+	(cd pos && yarn install && yarn build)
+	(cd frontend && yarn install && yarn build)
+	(cd self-order && yarn install && yarn build)
 ```
 **Create New site :**
 

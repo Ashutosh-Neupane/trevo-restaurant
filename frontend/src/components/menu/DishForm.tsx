@@ -6,6 +6,7 @@ import { SearchableSelect } from '../common/SearchableSelect';
 import { DishRecipes } from '../stock/DishRecipes';
 import type { DishRecipe } from '../../services/stock';
 import { FoodMark, ToggleRow } from './MenuBits';
+import { loadKitchenStations, type KitchenStation } from '../../services/menu';
 import { FOOD_TYPES, NO_FOOD_TYPE, newVariantRow, type NewItemForm, type TrevoMenuRecord, type VariantRow } from './menuTypes';
 import type { MenuItemRecord } from './MenuItemViews';
 
@@ -31,6 +32,37 @@ interface DishFormProps {
 }
 
 type Setter = React.Dispatch<React.SetStateAction<NewItemForm>>;
+
+const AUTO_STATION = 'auto';
+
+/** Which kitchen station cooks this dish. Empty: the kitchen of its item group (set in Kitchens & printers). */
+const DishStationField: React.FC<{ branch: string; newItem: NewItemForm; setNewItem: Setter }> = ({ branch, newItem, setNewItem }) => {
+  const [stations, setStations] = React.useState<KitchenStation[]>([]);
+  React.useEffect(() => {
+    let active = true;
+    loadKitchenStations(branch).then((list) => active && setStations(list)).catch(() => active && setStations([]));
+    return () => {
+      active = false;
+    };
+  }, [branch]);
+  if (newItem.needs_kitchen === false || stations.length === 0) return null;
+  const several = new Set(stations.map((s) => s.branch)).size > 1;
+  const label = (s: KitchenStation) => `${s.name}${several && s.branch ? ` (${s.branch})` : ''}${s.on ? '' : ' (off)'}`;
+  return (
+    <div className="min-[420px]:col-span-2">
+      <label htmlFor="dish-station" className="mb-1.5 block font-medium text-gray-700">Kitchen station</label>
+      <SearchableSelect
+        id="dish-station"
+        strict
+        value={newItem.kitchen_station === null || newItem.kitchen_station === '' ? AUTO_STATION : newItem.kitchen_station}
+        disabled={newItem.kitchen_station === null}
+        onChange={(_, value) => setNewItem((prev) => ({ ...prev, kitchen_station: value === AUTO_STATION ? '' : value }))}
+        options={[{ value: AUTO_STATION, label: 'Automatic (the kitchen of its item group)' }, ...stations.map((s) => ({ value: s.name, label: label(s) }))]}
+      />
+      <p className="mt-1 text-xs text-gray-600">Optional. Pick a station to send this dish's ticket there, whatever its item group.</p>
+    </div>
+  );
+};
 
 /** Photo: a drop area to add one, or the picture with Change / Remove. */
 const DishPhotoField: React.FC<{ newItem: NewItemForm; setNewItem: Setter; photoInput: React.RefObject<HTMLInputElement | null>; uploadingImage: boolean; onImageFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void }> = ({ newItem, setNewItem, photoInput, uploadingImage, onImageFileChange }) => (
@@ -325,6 +357,7 @@ export const DishForm: React.FC<DishFormProps> = ({ branch, newItem, setNewItem,
             checked={newItem.needs_kitchen !== false}
             onChange={(v) => setNewItem({ ...newItem, needs_kitchen: v })}
           />
+          <DishStationField branch={branch} newItem={newItem} setNewItem={setNewItem} />
         </div>
       </div>
     </div>

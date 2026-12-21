@@ -83,7 +83,8 @@ def _restaurant_checks(rest):
 	elif _every_dish_is_counter():
 		kitchen_line = ("ok", "No kitchen: every dish is served from the counter.")
 	else:
-		kitchen_line = ("todo", "Add the kitchen where tickets are cooked (or mark dishes as served from the counter).")
+		# a branch with no kitchen on works as a counter: no tickets, no errors
+		kitchen_line = ("info", "No kitchen is on, so every dish is served from the counter and no kitchen tickets are made. Add a kitchen if you cook.")
 	out.append(_line("kitchens", g, "Kitchen", kitchen_line[0], kitchen_line[1], "/production-unit"))
 	return out
 
@@ -115,14 +116,15 @@ def _menu_checks(only_branch=None):
 	# Every branch is checked (each has its own kitchens), oldest first so the answer does not change between calls.
 	branches = [only_branch] if only_branch else frappe.get_all("Trevo Restaurant", pluck="branch", order_by="creation")
 	if branches:
-		from trevo.trevo.api.trevo_counter_items import unrouted_dishes
+		from trevo.trevo.api.trevo_counter_items import unrouted_details
 
 		problems = []
 		for branch in branches:
-			lost = unrouted_dishes(branch)
+			lost = [d["item_name"] or d["item"] for d in unrouted_details(branch)]
 			if lost:
 				problems.append(
-					f"{branch + ': ' if len(branches) > 1 else ''}{len(lost)} dishes would reach no kitchen "
+					f"{branch + ': ' if len(branches) > 1 else ''}{len(lost)} "
+					f"{'dish needs' if len(lost) == 1 else 'dishes need'} the kitchen but reach no station "
 					f"({', '.join(lost[:5])}{'...' if len(lost) > 5 else ''})"
 				)
 		out.append(
@@ -131,10 +133,10 @@ def _menu_checks(only_branch=None):
 				g,
 				"Dishes reach a kitchen or the counter",
 				"todo" if problems else "ok",
-				("; ".join(problems) + ". Open each in Menu and set 'This dish needs the kitchen', or add a kitchen for that branch.")
+				("; ".join(problems) + ". Open Kitchens & printers: map their item group to a kitchen, or pick a kitchen station on the dish.")
 				if problems
-				else "Every dish goes to a kitchen, or is marked as served from the counter.",
-				"/menu",
+				else "Every dish goes to a kitchen, or is served from the counter.",
+				"/production-unit" if problems else "/menu",
 			)
 		)
 
