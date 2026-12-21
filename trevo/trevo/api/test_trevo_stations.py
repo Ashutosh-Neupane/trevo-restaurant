@@ -25,6 +25,10 @@ class Stations(unittest.TestCase):
 		self.commit, frappe.db.commit = frappe.db.commit, lambda *a, **k: None
 		self.jobs = patch("frappe.enqueue")
 		self.jobs.start()
+		# Administrator belongs to every branch on a fresh copy and getBranch() takes the first one;
+		# a real cashier has one branch. Pin the branch the test is about.
+		self.branch_pin = patch("trevo.trevo.doctype.trevo_order.trevo_order.getBranch", side_effect=lambda: frappe.db.get_value("POS Profile", "Nepal Street", "branch"))
+		self.branch_pin.start()
 		frappe.set_user("Administrator")
 		frappe.db.savepoint("t")
 		c.ensure_custom_fields()
@@ -44,6 +48,7 @@ class Stations(unittest.TestCase):
 		frappe.db.rollback()
 		frappe.db.commit = self.commit
 		self.jobs.stop()
+		self.branch_pin.stop()
 		frappe.clear_cache()
 
 	# ------------------------------------------------------------------ helpers

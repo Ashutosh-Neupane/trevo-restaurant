@@ -47,7 +47,7 @@ the waiter must not see a warning every time.
 |---|---|
 | in a kitchen | A ticket for that kitchen |
 | marked "served from the counter" | No ticket, no message |
-| in neither | No ticket, and an orange note "not in any production" (almost always a forgotten setting) |
+| in neither (and the dish has no kitchen station) | No ticket. The waiter sees a yellow note naming the dish; the sale is not blocked (almost always a forgotten setting; see 14.3a) |
 
 **What you do.** You never touch item groups. In **Menu**, add or edit a dish and use the switch **Needs the kitchen**
 (off for cakes, bottles). New dishes you add are put in the kitchen's group by default, so tickets reach the screen. Behind the
@@ -60,11 +60,36 @@ sends nothing to the kitchen. Cancelling a cake sends nothing either.
 **An order of only counter items** has no ticket at all. It is paid like any other, the table frees on payment, and stock,
 VAT and the books work as for every bill.
 
-**No kitchen at all.** If a branch has no kitchen and an order has only counter items, it works. If an order has a dish that
-needs a kitchen and there is none, Trevo says "Create Trevo Production unit", as before.
+**No kitchen at all.** "Needs the kitchen" counts **per branch**. A branch with no kitchen switched on treats every dish as a
+counter dish: no ticket, no red error, no retry in the background. This holds even when the same dish has **Needs the kitchen**
+on for another branch (for example Cappuccino with a barista at Cafe Brew and none at Cafe Counter). Switch a kitchen on in
+**Settings -> Kitchens & printers** and tickets start again.
 
-**Safety net.** *Ready to open?* lists any dish whose group is in no kitchen and not marked counter ("N dishes would reach no
-kitchen: ..."). It also treats a menu where **every** dish is a counter dish as fine without a kitchen.
+**Safety net.** *Ready to open?* lists, per branch, the dishes that need the kitchen but reach no station ("N dishes need the
+kitchen but reach no station: ..."). It treats a branch with no kitchen on as a counter, which is fine.
+
+## 14.3a Kitchen stations
+
+**What it is.** A kitchen (a "station": Momo and Tandoor, Drinks bar) normally gets the dishes of its item groups. If two
+stations cook from the same group, or you simply want one dish at one station, give the dish its own station.
+
+**Where a dish goes** (first match wins):
+
+1. the dish's **Kitchen station**, if that station is on and belongs to the branch of the order;
+2. the kitchen that is told about the dish's item group (as before);
+3. nowhere (a counter dish, or the warning below).
+
+**What you do.** Menu -> open the dish -> **Kitchen station** (shown under *Needs the kitchen*). "Automatic" keeps the old
+behaviour (by item group). Size variants follow the dish. Switching **Needs the kitchen** off clears the station.
+**Settings -> Kitchens & printers** has a **Dishes** column: *Sent here by name* (dishes that chose this station) and
+*By item group*.
+
+**Two stations in one order.** Four dishes, two for each station, make two tickets: each station's screen shows its own two.
+
+**A dish that goes nowhere.** If a dish needs the kitchen but its group is in no kitchen and it has no station, the order is
+still saved and sold, but no kitchen gets it. Trevo tells you three times: *Ready to open?* names the dish, **Kitchens & printers**
+shows a yellow notice "N dishes need the kitchen but go nowhere" with **Fix these dishes** (send only those dishes to a kitchen,
+or the whole item group), and at order time the waiter sees a yellow note naming the dishes, so they can tell the kitchen.
 
 ## 14.4 CSV import for a cafe
 

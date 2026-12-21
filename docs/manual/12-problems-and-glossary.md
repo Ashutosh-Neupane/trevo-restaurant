@@ -7,7 +7,7 @@
 | What you see | Why | What to do |
 |---|---|---|
 | **Close old session** | Yesterday's POS session is still open | A manager closes it (count the cash), then opens today's |
-| A dish never reaches the kitchen | Its item group belongs to no kitchen | Settings → Kitchens & printers: add the dish's item group to a kitchen |
+| A dish never reaches the kitchen (the waiter saw a yellow note naming it) | Its item group belongs to no kitchen and it has no kitchen station | Settings → Kitchens & printers → **Fix these dishes**, or Menu → the dish → **Kitchen station** |
 | The table is still **occupied** after payment | A merged group or another unpaid order still holds it | Check Orders for another open bill on that table or its merged tables |
 | **Not enough money** | Payments add up to less than the bill | Take the rest, or for a named guest switch on Pay later |
 | *"QR and card payments add up to ... more than the bill"* | Non-cash money is over the total | Put the extra in the Cash row so change can be given |
