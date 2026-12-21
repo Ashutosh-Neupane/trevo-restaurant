@@ -31,10 +31,12 @@ def get_branches():
         frappe.throw("Not permitted")
 
     comp = frappe.defaults.get_user_default("Company") or frappe.db.get_value("Company", {}, "name")
-    default_tax_id = frappe.db.get_value("Company", comp, "tax_id") if comp else None
-    # A branch with its own PAN is its own company: show the PAN of the company the branch belongs to.
+    from trevo.trevo.api.trevo_pan import company_pan
+
+    # One company, one PAN: the company's own, else the one in the tax-office setup (trevo_compliance).
+    default_tax_id = company_pan(comp) if comp else None
     company_of = dict(frappe.get_all("Trevo Restaurant", fields=["branch", "company"], as_list=True))
-    pans = dict(frappe.get_all("Company", fields=["name", "tax_id"], as_list=True))
+    pans = {c: company_pan(c) for c in frappe.get_all("Company", pluck="name")}
 
     # Oldest first: the main branch leads, new ones follow.
     branches = frappe.get_all("Branch", fields=["name", "branch"], order_by="creation asc")

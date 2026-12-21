@@ -53,20 +53,101 @@ def _every_dish_is_counter():
 	return bool(groups) and all(g in counters for g in groups)
 
 
+def _series_lines(g):
+	"""With more than one branch, each should count its own bills, kitchen tickets and delivery-app orders: when two
+	share a prefix their numbers mix and a branch's bill book has gaps. Information for one branch, a to-do when shared."""
+	rows = frappe.get_all("Trevo Restaurant", fields=["branch", "invoice_series_prefix", "aggregator_series_prefix"])
+	if len(rows) < 2:
+		return []
+	shared = []
+	for label, values in (
+		("bill", [(r.branch, r.invoice_series_prefix) for r in rows]),
+		("delivery-app", [(r.branch, r.aggregator_series_prefix) for r in rows]),
+		("kitchen-ticket", frappe.get_all("POS Profile", filters={"disabled": 0}, fields=["branch", "custom_kot_naming_series"], as_list=True)),
+	):
+		by_prefix = {}
+		for branch, prefix in values:
+			if prefix:
+				by_prefix.setdefault(prefix, set()).add(branch)
+		for prefix, branches in by_prefix.items():
+			if len(branches) > 1:
+				shared.append(f"{label} prefix {prefix} is shared by {', '.join(sorted(branches))}")
+	if not shared:
+		return [_line("series", g, "Bill numbers per branch", "ok", "Each branch counts its own bills, delivery-app orders and kitchen tickets.", "/branch")]
+	return [
+		_line(
+			"series",
+			g,
+			"Bill numbers per branch",
+			"todo",
+			"Branches share a number series, so their numbers mix: " + "; ".join(shared) + ". Give each branch its own prefix (Branches, Restaurant info).",
+			"/branch",
+		)
+	]
+
+
+def _ird_line(g, pan):
+	"""Whether the bills go to the tax office (IRD / CBMS). That sending belongs to the trevo_compliance app. With no PAN
+	nothing is sent, and that is fine: it is information, never a to-do."""
+	if not frappe.db.exists("DocType", "CBMS Setting"):
+		return _line("ird", g, "Tax office (IRD)", "info", "Bills are not sent to the tax office from this site.", "/branch")
+	settings = frappe.get_single("CBMS Setting")
+	auto = bool(settings.get("auto_sync_on_submit"))
+	seller = (settings.get("seller_pan") or "").strip()
+	if not PAN.match(pan):
+		detail = "No PAN yet, so nothing is sent to the tax office. That is fine until you register."
+		if auto:
+			detail += " Auto-sync is on in CBMS Setting: it will start working once the PAN is set there."
+		return _line("ird", g, "Tax office (IRD)", "info", detail, "/branch")
+	if not auto:
+		return _line("ird", g, "Tax office (IRD)", "info", "Bills are not sent to the tax office automatically (CBMS auto-sync is off).", "/branch")
+	if seller != pan:
+		return _line("ird", g, "Tax office (IRD)", "todo", "Auto-sync is on but the seller PAN in CBMS Setting is not your PAN. Bills would be sent with the wrong PAN.", "/branch")
+	return _line("ird", g, "Tax office (IRD)", "ok", "Each bill is sent to the tax office as it is made.", "/branch")
+
+
 def _restaurant_checks(rest):
 	g = "Your restaurant"
 	if not rest:
 		return [_line("restaurant", g, "Add your restaurant", "todo", "No restaurant is set up yet.", "/branch")]
 	out = []
-	pan = (frappe.db.get_value("Company", rest.company, "tax_id") or "").strip()
-	if PAN.match(pan):
-		out.append(_line("pan", g, "PAN number", "ok", f"PAN {pan} is on the bills.", "/branch"))
-	else:
-		out.append(_line("pan", g, "PAN number", "todo", "Type your 9-digit PAN. The tax office registers and the bills need it.", "/branch"))
-
 	from trevo.trevo.api.trevo_tax import get_tax_settings
 
 	tax = get_tax_settings()
+	from trevo.trevo.api.trevo_pan import company_pan, pan_source
+
+	pan = company_pan(rest.company)
+	if PAN.match(pan):
+		where = " (from the tax-office setup, CBMS Setting)" if pan_source(rest.company) == "compliance" else ""
+		out.append(_line("pan", g, "PAN number", "ok", f"PAN {pan} is on the bills{where}.", "/branch"))
+	elif tax["mode"] == "off":
+		# not VAT registered: a bill without a PAN is allowed, so this is only information
+		out.append(_line("pan", g, "PAN number", "info", "No PAN yet, so the bills and the tax-office registers show none. Fine while VAT is off; type it once you register.", "/branch"))
+	else:
+		out.append(_line("pan", g, "PAN number", "todo", "VAT is on, so type your 9-digit PAN. The bills and the tax-office registers show it.", "/branch"))
+
+	out.append(_ird_line(g, pan))
+
+	out.extend(_series_lines(g))
+
+	# One site is one company and one PAN; a branch is a cost center. A site made before that rule may still have a
+	# branch on a company of its own: say so, because the tax page and the IRD report speak for one company.
+	by_company = {}
+	for branch, company in frappe.get_all("Trevo Restaurant", fields=["branch", "company"], as_list=True):
+		by_company.setdefault(company, []).append(branch)
+	if len(by_company) > 1:
+		names = "; ".join(f"{', '.join(b)} on {c}" for c, b in by_company.items())
+		out.append(
+			_line(
+				"one_company",
+				g,
+				"One company",
+				"todo",
+				f"This version keeps one company and one PAN for all branches. Now: {names}. Move the branch into the main company.",
+				"/branch",
+			)
+		)
+
 	if tax["mode"] == "off":
 		out.append(_line("vat", g, "VAT", "info", "VAT is off. Switch it on if your restaurant is VAT registered.", "/settings/tax"))
 	else:

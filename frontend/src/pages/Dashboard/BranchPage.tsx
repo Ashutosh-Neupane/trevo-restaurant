@@ -8,8 +8,8 @@ import { dashboardService } from '../../services/dashboard';
 import { AddBranchForm } from '../../components/branches/AddBranchForm';
 import { BranchDetailView } from '../../components/branches/BranchDetailView';
 import { BranchTable } from '../../components/branches/BranchTable';
-import { createEmptyBranchForm, createEmptyRestaurantForm, type BranchData, type BranchForm, type CompanyOption, type RestaurantData, type RestaurantForm } from '../../components/branches/branchTypes';
-import { createBranch, formSnapshot, loadBranchDetails, loadBranchList, loadCompanies, saveBranch, savedSnapshot } from '../../services/branches';
+import { createEmptyBranchForm, createEmptyRestaurantForm, type BranchData, type BranchForm, type RestaurantData, type RestaurantForm } from '../../components/branches/branchTypes';
+import { createBranch, formSnapshot, loadBranchDetails, loadBranchList, saveBranch, savedSnapshot } from '../../services/branches';
 import { useStableRowKey } from '../../hooks/useStableRowKey';
 
 export const BranchPage: React.FC = () => {
@@ -35,19 +35,8 @@ export const BranchPage: React.FC = () => {
 
   const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
   const [addForm, setAddForm] = useState({
-    branchName: '', tables: '6', invoicePrefix: '', taxId: '', address: ''
+    branchName: '', tables: '6', invoicePrefix: '', address: ''
   });
-  const [companies, setCompanies] = useState<CompanyOption[]>([]);
-
-  const fetchCompanies = useCallback(async (isCurrent: () => boolean = () => true) => {
-    try {
-      const list = await loadCompanies();
-      if (isCurrent()) setCompanies(list);
-    } catch (e) {
-      console.error('Failed to load companies', e);
-    }
-  }, []);
-
   const fetchBranchList = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
@@ -75,13 +64,12 @@ export const BranchPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    void fetchCompanies(() => active);
     void fetchLinkedData(() => active);
     void fetchBranchList(() => active);
     return () => {
       active = false;
     };
-  }, [activeBranchId, fetchBranchList, fetchCompanies, fetchLinkedData]);
+  }, [activeBranchId, fetchBranchList, fetchLinkedData]);
 
   const fetchDetails = async (branchName: string) => {
     setLoading(true);
@@ -237,7 +225,6 @@ export const BranchPage: React.FC = () => {
         <AddBranchForm
           addForm={addForm}
           setAddForm={setAddForm}
-          companies={companies}
           saving={saving}
           onSubmit={handleAddBranch}
           onCancel={() => setIsAddDrawerOpen(false)}

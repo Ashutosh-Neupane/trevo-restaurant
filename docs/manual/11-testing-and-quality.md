@@ -55,6 +55,7 @@ stops a new customer's install. `sh e2e/fresh_install.sh drop` removes the site.
 | `trevo_stock`, `trevo_pnl` | 18, 11 | Stock, recipes, profit and day costs |
 | `trevo_stations` | 14 | Kitchen stations, dishes that reach no kitchen, a branch with no kitchen |
 | `trevo_receipt` | 5 | The printed bill: summary lines, discount, credit note, no copy line |
+| `trevo_pan` | 14 | Where the PAN comes from (company, else the tax-office setup), the Tax office block on Restaurant details, auto-send rules, per-branch kitchen-ticket prefix |
 | `trevo_loyalty_offers` | 47 | Offers, codes, guest points |
 
 Run one by hand (turn tests on for the **copy** only):
@@ -120,7 +121,7 @@ busy night. Do `docs/GO_LIVE_CHECKLIST.md` for these, **with cash only on the fi
 ## 11.7 Last full result (21 Dec 2026, a clean copy of the real site)
 
 - Python: all 14 modules `OK` (stock 18, counter items 16, reports 17, stations 14, pnl 11, branches 7, receipt 5, ...).
-- Browser: 96 of 96 passed, including the kitchen stations, discounts, ready-dish notifications, three cafes and a fourth with its own PAN, and the day close.
+- Browser: 96 of 96 passed, including the kitchen stations, discounts, ready-dish notifications, three cafes in one company (a branch with its own PAN is refused), and the day close.
 - A brand-new site installs the app with `sh e2e/fresh_install.sh` (ERPNext, HRMS, Trevo, migrate).
 - Random clicks, 90 s each as manager, waiter, cashier and kitchen: 0 problems.
 - Known rare event: a payment can meet the background job that posts the previous bill and the database rolls the payment back whole

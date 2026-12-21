@@ -4,9 +4,9 @@ import {
   createEmptyRestaurantForm,
   type BranchData,
   type BranchForm,
-  type CompanyOption,
   type RestaurantData,
   type RestaurantForm,
+  type TaxOfficeForm,
 } from '../components/branches/branchTypes';
 import type { AddBranchValues } from '../components/branches/AddBranchForm';
 
@@ -16,6 +16,8 @@ const BRANCH_API = 'trevo.trevo.api.trevo_branches';
 interface BillDetails {
   address: string;
   pan: string;
+  series?: { kot_prefix: string; own_tax_series: number };
+  tax_office?: { environment: string; user_name: string; has_password: boolean; auto_sync: number } | null;
 }
 
 interface BranchFallbackRecord {
@@ -23,11 +25,6 @@ interface BranchFallbackRecord {
   name?: string;
   branch?: string;
   address?: string;
-}
-
-export async function loadCompanies(): Promise<CompanyOption[]> {
-  const res = await call<FrappeResponse<CompanyOption[]>>('frappe.client.get_list', { doctype: 'Company', fields: ['name'] });
-  return res.message || [];
 }
 
 /** Branches with the name of their default menu; falls back to the setup list if Branch cannot be read. */
@@ -78,13 +75,17 @@ export interface BranchDetails {
   restaurantForm: RestaurantForm;
 }
 
+function taxOfficeToSave(t: TaxOfficeForm) {
+  return { environment: t.environment, user_name: t.user_name, password: t.password, auto_sync: t.auto_sync };
+}
+
 export async function loadBranchDetails(branchName: string): Promise<BranchDetails> {
   const branchRes = await call<FrappeResponse<BranchData>>('frappe.client.get', { doctype: 'Branch', name: branchName });
   const branch = branchRes.message;
   // Address and PAN live on ERPNext records; a branch without a restaurant has neither yet.
   const details = await call<FrappeResponse<BillDetails>>(`${DETAILS_API}.get_details`, { branch: branchName })
     .then((r) => r.message)
-    .catch(() => ({ address: '', pan: '' }));
+    .catch(() => ({ address: '', pan: '', tax_office: null }) as BillDetails);
   branch.address = details.address;
   const branchForm: BranchForm = {
     branch_name: branch.branch_name || branch.name || '',
@@ -120,6 +121,8 @@ export async function loadBranchDetails(branchName: string): Promise<BranchDetai
         invoice_series_prefix: restaurant.invoice_series_prefix || '',
         aggregator_series_prefix: restaurant.aggregator_series_prefix || '',
         tax_id: restaurant.tax_id || '',
+        kot_prefix: details.series?.kot_prefix || '',
+        own_tax_series: details.series?.own_tax_series || 0,
         active_menu: restaurant.active_menu || '',
         default_room: restaurant.default_room || '',
         room_wise_menu: restaurant.room_wise_menu || 0,
@@ -127,6 +130,7 @@ export async function loadBranchDetails(branchName: string): Promise<BranchDetai
         menu_for_room: restaurant.menu_for_room || [],
         order_type_menu: restaurant.order_type_menu || [],
         default_tax_template: restaurant.default_tax_template || '',
+        tax_office: details.tax_office ? { ...details.tax_office, password: '' } : null,
       },
     };
   } catch {
@@ -141,9 +145,6 @@ export async function createBranch(values: AddBranchValues): Promise<boolean> {
     tables: Number(values.tables) || 0,
     invoice_prefix: values.invoicePrefix,
     address: values.address,
-    tax_id: values.ownCompany ? values.taxId : '',
-    own_company: values.ownCompany ? 1 : 0,
-    company_name: values.ownCompany ? values.companyName || values.branchName : '',
   });
   return true;
 }
@@ -264,7 +265,13 @@ export async function saveBranch(
     delete updatedDoc.tax_id;
     await call('frappe.client.save', { doc: updatedDoc });
     // After the restaurant save: this also updates the restaurant record.
-    await call.post(`${DETAILS_API}.save_details`, { branch: branchName, address: branchForm.address, pan: restaurantForm.tax_id });
+    await call.post(`${DETAILS_API}.save_details`, {
+      branch: branchName,
+      address: branchForm.address,
+      pan: restaurantForm.tax_id,
+      series: JSON.stringify({ kot_prefix: restaurantForm.kot_prefix, own_tax_series: restaurantForm.own_tax_series }),
+      ...(restaurantForm.tax_office ? { tax_office: JSON.stringify(taxOfficeToSave(restaurantForm.tax_office)) } : {}),
+    });
   }
   return branchName;
 }

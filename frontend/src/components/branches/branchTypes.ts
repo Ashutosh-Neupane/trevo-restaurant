@@ -61,6 +61,9 @@ export interface RestaurantForm {
   invoice_series_prefix: string;
   aggregator_series_prefix: string;
   tax_id: string;
+  /** Kitchen-ticket prefix and own tax-invoice numbers: kept on the branch's counters, saved with the details. */
+  kot_prefix: string;
+  own_tax_series: number;
   active_menu: string;
   default_room: string;
   room_wise_menu: number;
@@ -68,10 +71,17 @@ export interface RestaurantForm {
   menu_for_room: RoomMenuRecord[];
   order_type_menu: OrderTypeMenuRecord[];
   default_tax_template: string;
+  /** Tax-office (IRD) setup of trevo_compliance; null when that app is not installed. */
+  tax_office: TaxOfficeForm | null;
 }
 
-export interface CompanyOption {
-  name: string;
+export interface TaxOfficeForm {
+  environment: string;
+  user_name: string;
+  /** Typed only to change it; the saved one is never sent to the screen. */
+  password: string;
+  has_password: boolean;
+  auto_sync: number;
 }
 
 export const createEmptyBranchForm = (): BranchForm => ({
@@ -89,6 +99,8 @@ export const createEmptyRestaurantForm = (): RestaurantForm => ({
   invoice_series_prefix: '',
   aggregator_series_prefix: '',
   tax_id: '',
+  kot_prefix: '',
+  own_tax_series: 0,
   active_menu: '',
   default_room: '',
   room_wise_menu: 0,
@@ -96,4 +108,5 @@ export const createEmptyRestaurantForm = (): RestaurantForm => ({
   menu_for_room: [],
   order_type_menu: [],
   default_tax_template: '',
+  tax_office: null,
 });

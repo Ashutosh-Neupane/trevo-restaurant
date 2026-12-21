@@ -11,7 +11,7 @@ import frappe
 
 from trevo.trevo.api import trevo_readiness as r
 
-IDS = {"pan", "vat", "tables", "kitchens", "sample", "menu", "recipes", "fonepay", "day-end", "fiscal", "backup", "https", "scheduler"}
+IDS = {"pan", "ird", "series", "vat", "tables", "kitchens", "sample", "menu", "recipes", "fonepay", "day-end", "fiscal", "backup", "https", "scheduler"}
 
 
 class TestReadiness(unittest.TestCase):
@@ -36,14 +36,81 @@ class TestReadiness(unittest.TestCase):
 		self.assertEqual(res["ready"], res["todo"] == 0)
 		self.assertEqual(res["total"], len(res["lines"]))
 
-	def test_a_missing_pan_is_a_todo_and_nine_digits_are_ok(self):
+	VAT_ON = {"mode": "included", "rate": 13, "template": "x"}
+	VAT_OFF = {"mode": "off", "rate": 0, "template": None}
+
+	def test_a_missing_pan_is_a_todo_when_vat_is_on_and_nine_digits_are_ok(self):
+		company = frappe.db.get_value("Trevo Restaurant", {}, "company")
+		with patch("trevo.trevo.api.trevo_tax.get_tax_settings", return_value=self.VAT_ON):
+			frappe.db.set_value("Company", company, "tax_id", "")
+			self.assertEqual(self.lines()["pan"]["status"], "todo")
+			frappe.db.set_value("Company", company, "tax_id", "123456789")
+			self.assertEqual(self.lines()["pan"]["status"], "ok")
+			frappe.db.set_value("Company", company, "tax_id", "12AB")
+			self.assertEqual(self.lines()["pan"]["status"], "todo")
+
+	def test_a_missing_pan_is_only_information_while_vat_is_off(self):
 		company = frappe.db.get_value("Trevo Restaurant", {}, "company")
 		frappe.db.set_value("Company", company, "tax_id", "")
-		self.assertEqual(self.lines()["pan"]["status"], "todo")
+		with patch("trevo.trevo.api.trevo_tax.get_tax_settings", return_value=self.VAT_OFF):
+			line = self.lines()["pan"]
+		self.assertEqual(line["status"], "info")
+		self.assertIn("Fine while VAT is off", line["detail"])
+
+	def test_the_compliance_seller_pan_counts_when_the_company_has_none(self):
+		if not frappe.db.exists("DocType", "CBMS Setting"):
+			self.skipTest("trevo_compliance is not installed")
+		company = frappe.db.get_value("Trevo Restaurant", {}, "company")
+		frappe.db.set_value("Company", company, "tax_id", "")
+		frappe.db.set_single_value("CBMS Setting", "seller_pan", "222222222")
+		with patch("trevo.trevo.api.trevo_tax.get_tax_settings", return_value=self.VAT_ON):
+			line = self.lines()["pan"]
+		self.assertEqual(line["status"], "ok")
+		self.assertIn("222222222", line["detail"])
+
+	def test_branches_that_share_a_bill_prefix_are_a_todo(self):
+		rests = frappe.get_all("Trevo Restaurant", pluck="name", order_by="creation asc")
+		if len(rests) < 2:
+			self.skipTest("one branch only")
+		a, b = rests[:2]
+		frappe.db.set_value("Trevo Restaurant", a, "invoice_series_prefix", "ZZ-")
+		frappe.db.set_value("Trevo Restaurant", b, "invoice_series_prefix", "YY-")
+		frappe.db.set_value("Trevo Restaurant", a, "aggregator_series_prefix", "ZA-")
+		frappe.db.set_value("Trevo Restaurant", b, "aggregator_series_prefix", "YA-")
+		frappe.db.set_value("POS Profile", {"restaurant": a}, "custom_kot_naming_series", "ZK-")
+		frappe.db.set_value("POS Profile", {"restaurant": b}, "custom_kot_naming_series", "YK-")
+		self.assertEqual(self.lines()["series"]["status"], "ok")
+		frappe.db.set_value("Trevo Restaurant", b, "aggregator_series_prefix", "ZA-")
+		line = self.lines()["series"]
+		self.assertEqual(line["status"], "todo")
+		self.assertIn("delivery-app prefix ZA-", line["detail"])
+
+	def test_branches_on_two_companies_are_a_todo(self):
+		self.assertNotIn("one_company", self.lines(), "one company: nothing to say")
+		rests = frappe.get_all("Trevo Restaurant", pluck="name", order_by="creation desc")
+		if len(rests) < 2:
+			self.skipTest("needs two branches")
+		frappe.db.set_value("Trevo Restaurant", rests[0], "company", "Zz Other Company")
+		line = self.lines()["one_company"]
+		self.assertEqual(line["status"], "todo")
+		self.assertIn("Zz Other Company", line["detail"])
+
+	def test_no_pan_means_no_tax_office_sending_and_that_is_only_information(self):
+		company = frappe.db.get_value("Trevo Restaurant", {}, "company")
+		frappe.db.set_value("Company", company, "tax_id", None)
+		line = self.lines()["ird"]
+		self.assertEqual(line["status"], "info")
+		self.assertIn("No PAN", line["detail"])
+
+	def test_auto_sync_on_with_another_seller_pan_is_a_todo(self):
+		if not frappe.db.exists("DocType", "CBMS Setting"):
+			self.skipTest("trevo_compliance is not installed")
+		company = frappe.db.get_value("Trevo Restaurant", {}, "company")
 		frappe.db.set_value("Company", company, "tax_id", "123456789")
-		self.assertEqual(self.lines()["pan"]["status"], "ok")
-		frappe.db.set_value("Company", company, "tax_id", "12AB")
-		self.assertEqual(self.lines()["pan"]["status"], "todo")
+		frappe.db.set_single_value("CBMS Setting", {"auto_sync_on_submit": 1, "seller_pan": "987654321"})
+		self.assertEqual(self.lines()["ird"]["status"], "todo")
+		frappe.db.set_single_value("CBMS Setting", "seller_pan", "123456789")
+		self.assertEqual(self.lines()["ird"]["status"], "ok")
 
 	def test_sample_dishes_block_going_live(self):
 		self.assertEqual(self.lines()["sample"]["status"], "todo" if frappe.db.exists("Trevo Sample Record", {"ref_doctype": "Item"}) else "ok")

@@ -52,8 +52,10 @@ def _company(branch=None):
 def _company_info(name):
 	if not name:
 		return {"name": None, "company_name": None, "pan": None, "pan_missing": True}
-	company_name, pan = frappe.db.get_value("Company", name, ["company_name", "tax_id"])
-	pan = (pan or "").strip() or None
+	from trevo.trevo.api.trevo_pan import company_pan
+
+	company_name = frappe.db.get_value("Company", name, "company_name")
+	pan = company_pan(name) or None
 	return {"name": name, "company_name": company_name or name, "pan": pan, "pan_missing": not pan}
 
 

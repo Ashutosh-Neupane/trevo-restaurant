@@ -145,6 +145,8 @@ extend_doctype_class = {
 # Hook on document methods and events
 
 doc_events = {
+    # the compliance app keeps its own seller PAN; an empty company PAN is filled from it (trevo_pan)
+    "CBMS Setting": {"on_update": "trevo.trevo.api.trevo_pan.fill_company_pan"},
     "POS Invoice": {
         "before_insert": "trevo.trevo.hooks.trevo_pos_invoice.before_insert",
         "before_validate": "trevo.trevo.api.trevo_offers.stamp_offer_clock",
@@ -201,6 +203,7 @@ after_migrate = [
     "trevo.trevo.api.trevo_offers.ensure_custom_fields",
     "trevo.trevo.hooks.trevo_sales_invoice.ensure_custom_fields",
     "trevo.trevo.api.trevo_counter_items.ensure_custom_fields",
+    "trevo.trevo.api.trevo_pan.fill_company_pan",
     "trevo.trevo.api.trevo_kitchen_flow.ensure_workflow",
 ]
 

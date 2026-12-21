@@ -337,23 +337,42 @@ coffee, tea and light bite. **The prices and costs are guesses: replace them wit
 puts the pieces into that branch's stock room and books the purchase on that branch's cost center. Selling takes the cost out of the same stock room
 and books **Cost of Goods Sold on the same cost center**. So profit per branch is real: sales minus cost of goods minus day costs, branch by branch.
 
-**What the tests check** (three cafes, then a fourth with its own PAN): buy cakes, bottles, coffee, milk, sugar into each cafe; sell a cake, a bottle and a
+**What the tests check** (three cafes in one company): buy cakes, bottles, coffee, milk, sugar into each cafe; sell a cake, a bottle and a
 cappuccino; close the day; then: stock left is exactly bought minus sold in that cafe only (12 cakes, 2 sold, 10 left; coffee powder 1000 g, 18 g used, 982 left),
 the purchase and the cost of goods are on that cafe's cost center and warehouse, the cakes are valued at what they cost (Rs 100), and every ledger entry balances.
 
-## 14.18 One PAN or one PAN per cafe: one company or many
+## 14.18 One site, one company, one PAN
 
-A **PAN (tax id) belongs to a company** in the books. So there are two honest set-ups, and both work:
+A **PAN (tax id) belongs to a company** in the books, and one Trevo site is **one company with one PAN**. Every branch is a **cost center** and a **stock room**
+inside that company, so profit is still shown branch by branch, while VAT, the PAN on the bills and the tax-office reports (IRD) are one for the whole company.
 
-1. **Same company, same PAN (default).** One taxpayer with many branches. Each branch is a **cost center** inside the company, so profit is still shown branch by
-   branch, but VAT, the PAN on the bills and the tax-office reports are one for the whole company.
-2. **Its own PAN, its own company.** For a cafe that is a different taxpayer. In *Add branch* choose **Its own PAN, own company**, type the company name
-   and the 9-digit PAN. The new branch gets, in one step: its own **company** (own chart of accounts, books and PAN), the same **VAT** way and rate as the
-   first cafe (included in the price, or added on top), accounts for every way to pay, its own cost center, stock room, tables, menu, counter and bill prefix.
-   Its bills, VAT, cost of goods and stock stay in that company only; the first company is not touched. The tax-office reports use the PAN of the bill's company.
+- Type the PAN once: *Branches → your branch → Restaurant info → PAN*. It is saved on the company and, when `trevo_compliance` is installed, also as the seller PAN
+  in its CBMS Setting, so the bills, our IRD registers and the compliance registers all show the same one. While **VAT is off** an empty PAN is only information
+  in *Ready to open?*; once VAT is on it becomes a to-do.
+- **Tax office (IRD).** The same page has a *Tax office* block (only when `trevo_compliance` is installed): environment (Test or Live), the tax-office user name and
+  password, and *Send every bill to the tax office as it is made*. You never need to open the compliance app's own settings page. The password is never shown
+  again (leave it blank to keep the saved one). Turning the sending on needs a PAN, a user name and a password; with no PAN nothing is sent, and that is fine.
+  An old site that already set the seller PAN in CBMS Setting does not have to type it again: it fills an empty company PAN.
+- *Add branch* makes the cost center, stock room, tables, menu, counter and bill prefix. It never makes a company and never changes the PAN.
+- A branch with a **different PAN is not supported**. The server refuses it with a clear message (an old script that still asks for it gets the same answer).
+  A taxpayer with its own PAN needs its own Trevo site.
+- A site made before this rule may still have a branch on a company of its own. *Ready to open?* shows a line **One company** naming it, so you can move it.
+- Settings → Tax and the IRD reports therefore always speak for the same company.
 
-The PAN must be 9 digits and different from the first company's. The branch list on the manager app shows the PAN of each branch's company.
-(Settings → Tax edits the VAT of the first company; a second company keeps the VAT it was made with.)
+## 14.18b Every branch counts its own numbers
+
+One company and one PAN does not mean one book of numbers. Each branch has its own:
+
+| Number | Where it is set | New branch gets |
+|---|---|---|
+| Bills (the order's bill) | Restaurant info → Invoice Series Prefix | the initials of the branch name, for example `CL-` |
+| Delivery-app orders | Restaurant info → Aggregator Series Prefix | `CL-AGG-` |
+| Kitchen tickets | Restaurant info → Kitchen Ticket Prefix | `CL-KOT-` (and `CNCL-CL-KOT-` for cancelled ones) |
+| Tax invoices (made when the day is closed, sent to the tax office) | Restaurant info → *This branch has its own tax-invoice numbers* | on: `SINV-CL-00001` |
+
+- A prefix is used by one branch only. Typing one that another branch uses is refused, so the numbers never mix.
+- *Ready to open?* shows **Bill numbers per branch**: a to-do that names the shared prefix when two branches share one (an older site where every branch shares `AGG-` or `KOT-`), a tick when every branch has its own.
+- An older branch keeps what it has until someone edits it; nothing is renumbered, old documents keep their names.
 
 ## 14.19 Phone numbers (Nepali SIMs) and changing the customer
 

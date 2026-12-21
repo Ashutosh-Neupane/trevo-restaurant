@@ -3,7 +3,7 @@ import { Building2, CalendarClock, Map, UtensilsCrossed, X } from 'lucide-react'
 import { Button, Input } from '@trevo/ui';
 import { Switch } from '../ui/switch';
 import { SearchableSelect } from '../common/SearchableSelect';
-import type { BranchData, BranchForm, RestaurantData, RestaurantForm } from './branchTypes';
+import type { BranchData, BranchForm, RestaurantData, RestaurantForm, TaxOfficeForm } from './branchTypes';
 
 export interface BranchSectionProps {
   selectedBranch: BranchData;
@@ -53,7 +53,10 @@ export const BranchInfoSection: React.FC<Pick<BranchSectionProps, 'branchForm' |
   </div>
 );
 
-export const RestaurantInfoSection: React.FC<Pick<BranchSectionProps, 'restaurantForm' | 'setRestaurantForm' | 'restaurantData' | 'isEditMode'>> = ({ restaurantForm, setRestaurantForm, restaurantData, isEditMode }) => (
+export const RestaurantInfoSection: React.FC<Pick<BranchSectionProps, 'restaurantForm' | 'setRestaurantForm' | 'restaurantData' | 'isEditMode'>> = ({ restaurantForm, setRestaurantForm, restaurantData, isEditMode }) => {
+  const setTaxOffice = (change: Partial<TaxOfficeForm>) =>
+    setRestaurantForm((p) => (p.tax_office ? { ...p, tax_office: { ...p.tax_office, ...change } } : p));
+  return (
   <div>
     <h3 className="text-[13px] font-bold text-gray-700 uppercase tracking-wider mb-4 pb-2 border-b border-gray-100">
       Restaurant Info
@@ -80,7 +83,31 @@ export const RestaurantInfoSection: React.FC<Pick<BranchSectionProps, 'restauran
         />
       </div>
       <div className="space-y-2">
-        <label htmlFor="restaurant-tax-id" className="text-sm font-medium text-gray-700">Tax ID</label>
+        <label htmlFor="kot-prefix" className="text-sm font-medium text-gray-700">Kitchen Ticket Prefix</label>
+        <Input
+          id="kot-prefix"
+          value={restaurantForm.kot_prefix || ''}
+          onChange={(e) => setRestaurantForm(p => ({ ...p, kot_prefix: e.target.value }))}
+          className="rounded-lg"
+          placeholder="e.g. CL-KOT-"
+          disabled={!isEditMode || !restaurantData}
+        />
+        <p className="text-xs text-gray-500">Each branch counts its own kitchen tickets, bills and delivery-app orders. Use a different prefix for every branch.</p>
+      </div>
+      <div className="flex items-start gap-2 md:mt-7">
+        <Switch
+          id="own-tax-series"
+          checked={!!restaurantForm.own_tax_series}
+          onCheckedChange={(checked) => setRestaurantForm(p => ({ ...p, own_tax_series: checked ? 1 : 0 }))}
+          disabled={!isEditMode || !restaurantData}
+        />
+        <label htmlFor="own-tax-series" className="text-sm text-gray-700">
+          This branch has its own tax-invoice numbers
+          <span className="block text-xs text-gray-500">The tax invoices made when the day is closed (the ones sent to the tax office) use this branch&apos;s bill prefix, so its book of numbers has no gaps.</span>
+        </label>
+      </div>
+      <div className="space-y-2">
+        <label htmlFor="restaurant-tax-id" className="text-sm font-medium text-gray-700">PAN (tax ID)</label>
         <Input
           id="restaurant-tax-id"
           value={restaurantForm.tax_id || ''}
@@ -89,6 +116,60 @@ export const RestaurantInfoSection: React.FC<Pick<BranchSectionProps, 'restauran
           disabled={!isEditMode || !restaurantData}
         />
       </div>
+      {restaurantForm.tax_office && (
+        <div className="md:col-span-2 rounded-lg border border-gray-200 p-4 space-y-4">
+          <div>
+            <p className="text-sm font-semibold text-gray-700">Tax office (IRD)</p>
+            <p className="text-xs text-gray-500">
+              Your PAN above is also the seller PAN sent to the tax office. With no PAN, nothing is sent, and that is fine until you register.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label htmlFor="tax-office-env" className="text-sm font-medium text-gray-700">Environment</label>
+              <SearchableSelect
+                id="tax-office-env"
+                value={restaurantForm.tax_office.environment}
+                onChange={(_, val) => setTaxOffice({ environment: val })}
+                options={[{ value: '', label: 'Not chosen' }, { value: 'Test', label: 'Test' }, { value: 'Live', label: 'Live' }]}
+                disabled={!isEditMode || !restaurantData}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="tax-office-user" className="text-sm font-medium text-gray-700">Tax-office user name</label>
+              <Input
+                id="tax-office-user"
+                value={restaurantForm.tax_office.user_name}
+                onChange={(e) => setTaxOffice({ user_name: e.target.value })}
+                className="rounded-lg"
+                disabled={!isEditMode || !restaurantData}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="tax-office-password" className="text-sm font-medium text-gray-700">Tax-office password</label>
+              <Input
+                id="tax-office-password"
+                type="password"
+                autoComplete="new-password"
+                value={restaurantForm.tax_office.password}
+                onChange={(e) => setTaxOffice({ password: e.target.value })}
+                placeholder={restaurantForm.tax_office.has_password ? 'Saved. Type only to change it' : ''}
+                className="rounded-lg"
+                disabled={!isEditMode || !restaurantData}
+              />
+            </div>
+            <div className="flex items-center gap-2 md:mt-7">
+              <Switch
+                id="tax-office-auto"
+                checked={!!restaurantForm.tax_office.auto_sync}
+                onCheckedChange={(checked) => setTaxOffice({ auto_sync: checked ? 1 : 0 })}
+                disabled={!isEditMode || !restaurantData}
+              />
+              <label htmlFor="tax-office-auto" className="text-sm text-gray-700">Send every bill to the tax office as it is made</label>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="space-y-2">
         <label htmlFor="default-tax-template" className="text-sm font-medium text-gray-700">Default Tax Template</label>
         <Input
@@ -102,7 +183,8 @@ export const RestaurantInfoSection: React.FC<Pick<BranchSectionProps, 'restauran
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export const MenuSection: React.FC<Pick<BranchSectionProps, 'restaurantForm' | 'setRestaurantForm' | 'restaurantData' | 'menus' | 'rooms' | 'isEditMode' | 'getRowKey'>> = ({ restaurantForm, setRestaurantForm, restaurantData, menus, rooms, isEditMode, getRowKey }) => (
   <div>

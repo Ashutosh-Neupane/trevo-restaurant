@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
  * branch, sell cakes and bottles, leave one order unpaid, and close the day. The unpaid order is cancelled by the
  * closing and its table freed; "bring them back" undoes it. Then the books: every Sales Invoice of a branch sits on
  * that branch's cost center and warehouse, totals match, and no branch can see another's data.
+ * One site is one company and one PAN: a branch with its own PAN is refused (step 9).
  * Runs last (zz-) because it adds branches to the copy.
  */
 type Creds = Record<'owner', { usr: string; pwd: string }>;
@@ -118,6 +119,13 @@ test.describe.serial('three cafes with no kitchen', () => {
     await refused(call(owner.ctx, 'trevo.trevo.api.trevo_branches.add_branch', { branch_name: '<script>' }), /short name/);
     const prefixes = new Set(CAFES.map((n) => String(staff[n].made.invoice_prefix)));
     expect(prefixes.size, 'every branch has its own bill prefix').toBe(3);
+    expect(new Set(CAFES.map((n) => String(staff[n].made.aggregator_prefix))).size, 'every branch has its own delivery-app prefix').toBe(3);
+    expect(new Set(CAFES.map((n) => String(staff[n].made.kot_prefix))).size, 'every branch has its own kitchen-ticket prefix').toBe(3);
+    for (const n of CAFES) {
+      const counter = await doc(owner, 'POS Profile', n);
+      expect(counter.custom_kot_naming_series).toBe(staff[n].made.kot_prefix);
+      expect(Number(counter.restaurant_prefix), 'its tax invoices count on their own').toBe(1);
+    }
   });
 
   test('2. staff of each cafe sign in to their own branch only', async ({ browser }) => {
@@ -338,57 +346,18 @@ test.describe.serial('three cafes with no kitchen', () => {
     expect((await doc(cashier, 'POS Invoice', left)).docstatus).toBe(0);
     await call(cashier.ctx, `${ORDER}.clear_table`, { table: `${c} T3`, reason: 'Guests left' });
   });
-  test('9. a cafe with its own PAN is its own company: its sale, VAT, cost and stock stay in that company only', async ({ browser }) => {
+  test('9. one site is one company and one PAN: a branch with its own PAN is refused and nothing is made', async () => {
     const name = `Pan ${RUN}`;
-    const pan = String(100000000 + (Date.now() % 800000000));
-    const company = `Pan ${RUN} Pvt Ltd`;
-    const r = (await call(owner.ctx, 'trevo.trevo.api.trevo_branches.add_branch', { branch_name: name, tables: 2, tax_id: pan, own_company: 1, company_name: company })) as Record<string, string>;
-    expect(r.company).toBe(company);
-    expect((await doc(owner, 'Company', company)).tax_id).toBe(pan);
-    const email = `cashier.pan.${RUN.toLowerCase()}@example.com`;
-    await call(owner.ctx, 'trevo.trevo.api.trevo_staff.save_staff', { email, first_name: 'PanCashier', role: 'Trevo Cashier', password: SECRET, is_new: 1, branch: name });
-    const cashier = await signIn(browser, email, SECRET);
-    expect(cashier.profile.name).toBe(name);
-    expect(cashier.profile.company).toBe(company);
-    // stock bought into its own room, then a cake and a coffee sold
-    const names = ['Chocolate Cake Slice (bought)', 'Coffee powder', 'Milk', 'Sugar'];
-    const code = Object.fromEntries((await list(owner, 'Item', [['item_name', 'in', names]], ['name', 'item_name'])).map((i) => [String(i.item_name), String(i.name)]));
-    const lines = [{ item: code['Chocolate Cake Slice (bought)'], qty: 6, price: 100 }, { item: code['Coffee powder'], qty: 1, price: 2400 }, { item: code.Milk, qty: 5, price: 110 }, { item: code.Sugar, qty: 1, price: 120 }];
-    await call(owner.ctx, 'trevo.trevo.api.trevo_stock.add_purchase', { lines: JSON.stringify(lines), branch: name, paid: 1, with_vat: 0 });
-    await call(cashier.ctx, 'trevo.trevo_pos.api.create_pos_opening_entry', { pos_profile: name, company, balance_details: [{ mode_of_payment: 'Cash', opening_amount: 500 }] });
-    const inv = await order(cashier, [['Chocolate Cake Slice', 1], ['Cappuccino', 1]]);
-    await pay(cashier, inv, 420);
-    // a cashier closes minutes after the last bill, not in the same second: let the bill become a Sales Invoice first
-    for (let i = 0; i < 30 && !(await doc(owner, 'POS Invoice', inv)).consolidated_invoice; i++) await new Promise((x) => setTimeout(x, 1000));
-    const till = (await call(cashier.ctx, `${CLOSING}.get_till_session`, undefined, 'GET')) as { name: string };
-    const summary = (await call(cashier.ctx, `${CLOSING}.get_closing_summary`, { pos_opening_entry: till.name }, 'GET')) as { bills: number; payments: { mode_of_payment: string; expected_amount: number }[] };
-    const cash = summary.payments.find((p) => p.mode_of_payment === 'Cash')!;
-    const closing = (await call(cashier.ctx, `${CLOSING}.close_session`, { pos_opening_entry: till.name, counted: { Cash: cash.expected_amount }, bills: summary.bills })) as { name: string };
-    const bill = await doc(owner, 'POS Invoice', inv);
-    expect(bill.company, 'the bill belongs to the new company').toBe(company);
-    const si = await doc(owner, 'Sales Invoice', String(bill.consolidated_invoice));
-    expect(si.company).toBe(company);
-    expect(Number(si.total_taxes_and_charges)).toBeCloseTo(Number(si.net_total) * 0.13, 1);
-    const gl = await list(owner, 'GL Entry', [['voucher_no', '=', si.name as string], ['is_cancelled', '=', 0]], ['debit', 'credit', 'account', 'cost_center', 'company']);
-    expect(gl.length).toBeGreaterThan(0);
-    expect(gl.filter((g) => g.company !== company), 'every ledger line is in the new company').toHaveLength(0);
-    expect(gl.reduce((x, g) => x + Number(g.debit), 0)).toBeCloseTo(gl.reduce((x, g) => x + Number(g.credit), 0), 2);
-    expect(gl.some((g) => /VAT/.test(String(g.account))), 'VAT is booked').toBeTruthy();
-    // the cost of the cake and the coffee: out of its stock room, on its cost center, in its company
-    let issued: Doc[] = [];
-    for (let i = 0; i < 20 && !issued.length; i++) {
-      issued = await list(owner, 'Stock Entry', [['custom_pos_invoice', '=', inv], ['docstatus', '=', 1]], ['name', 'company']);
-      if (!issued.length) await new Promise((x) => setTimeout(x, 1500));
+    const before = await list(owner, 'Company', [], ['name', 'tax_id']);
+    for (const extra of [{ own_company: 1, tax_id: '987654321', company_name: `${name} Pvt Ltd` }, { tax_id: '987654321' }]) {
+      await refused(call(owner.ctx, 'trevo.trevo.api.trevo_branches.add_branch', { branch_name: name, tables: 1, ...extra }), /different PAN is not supported/i);
     }
-    expect(issued.length, 'ingredients were taken out').toBeGreaterThan(0);
-    expect(issued.every((e) => e.company === company)).toBeTruthy();
-    const cogs = await list(owner, 'GL Entry', [['voucher_no', 'in', issued.map((e) => String(e.name))], ['is_cancelled', '=', 0]], ['debit', 'account', 'cost_center', 'company']);
-    expect(cogs.filter((g) => g.company !== company)).toHaveLength(0);
-    expect(cogs.filter((g) => /Cost of Goods Sold/.test(String(g.account)) && g.cost_center === r.cost_center).length).toBeGreaterThan(0);
-    // the first company is untouched: still its own PAN, none of these bills
-    expect(closing.name).toBeTruthy();
-    const first = (await list(owner, 'Company', [['name', '!=', company]], ['name', 'tax_id'])).filter((c) => c.tax_id === pan);
-    expect(first, 'no other company took the new PAN').toHaveLength(0);
+    expect(await list(owner, 'Branch', [['name', '=', name]])).toHaveLength(0);
+    const after = await list(owner, 'Company', [], ['name', 'tax_id']);
+    expect(after, 'no company was made and no PAN changed').toEqual(before);
+    // every branch added in this file shares the one company
+    const companies = new Set((await list(owner, 'Trevo Restaurant', [['branch', 'in', CAFES]], ['name', 'company'])).map((r) => r.company));
+    expect(companies.size, 'all cafes are in the same company').toBe(1);
   });
   test('10. walk-in customer can be changed; the phone must be a Nepali mobile number', async ({ browser }) => {
     const c = CAFES[0];

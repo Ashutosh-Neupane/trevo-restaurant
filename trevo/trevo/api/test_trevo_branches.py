@@ -1,4 +1,4 @@
-"""Add branch: one company with another cost center, or a new company for a different PAN.
+"""Add branch: one company with another cost center and its own numbers (bills, delivery-app orders, kitchen tickets).
 Everything is rolled back, so it can run on a live-like site:
 
 cd sites && ../env/bin/python -W ignore -m trevo.trevo.api.test_trevo_branches <site>
@@ -36,49 +36,35 @@ class TestAddBranch(unittest.TestCase):
 		self.assertTrue(frappe.db.exists("Cost Center", {"company": first.company, "cost_center_name": "Zz Same Co Branch"}))
 		self.assertEqual(frappe.db.get_value("Company", first.company, "tax_id"), pan)
 
-	def test_own_pan_makes_its_own_company_with_books_tax_and_counter(self):
+	def test_a_branch_never_makes_a_company(self):
 		first = self._first()
-		out = trevo_branches.add_branch("Zz Own Pan Cafe", tables=2, tax_id="987654321", own_company=1, company_name="Zz Own Pan Pvt Ltd")
-		company = out["company"]
-		self.assertEqual(company, "Zz Own Pan Pvt Ltd")
-		self.assertNotEqual(company, first.company)
-		self.assertEqual(frappe.db.get_value("Company", company, "tax_id"), "987654321")
-		abbr = frappe.db.get_value("Company", company, "abbr")
-		# the old company keeps its PAN
-		self.assertNotEqual(frappe.db.get_value("Company", first.company, "tax_id"), "987654321")
-		# the counter bills into the new company's own accounts, cost center and warehouse
+		companies = frappe.db.count("Company")
+		out = trevo_branches.add_branch("Zz One Co Branch", tables=2)
+		self.assertEqual(frappe.db.count("Company"), companies)
+		self.assertEqual(out["company"], first.company)
 		profile = frappe.get_doc("POS Profile", out["counter"])
-		self.assertEqual(profile.company, company)
-		self.assertEqual(frappe.db.get_value("Cost Center", profile.cost_center, "company"), company)
-		self.assertEqual(frappe.db.get_value("Warehouse", profile.warehouse, "company"), company)
-		self.assertEqual(frappe.db.get_value("Account", profile.income_account, "company"), company)
-		self.assertTrue(profile.income_account.endswith(abbr))
-		# VAT 13% template of the new company, used by the restaurant
-		tax = frappe.db.get_value("Trevo Restaurant", "Zz Own Pan Cafe", "default_tax_template")
-		self.assertEqual(frappe.db.get_value("Sales Taxes and Charges Template", tax, "company"), company)
-		rows = frappe.get_all("Sales Taxes and Charges", filters={"parent": tax}, fields=["rate", "account_head", "included_in_print_rate"])
+		self.assertEqual(frappe.db.get_value("Cost Center", profile.cost_center, "company"), first.company)
+		self.assertEqual(frappe.db.get_value("Warehouse", profile.warehouse, "company"), first.company)
+		self.assertEqual(frappe.db.count("Trevo Table", {"branch": "Zz One Co Branch"}), 2)
+
+	def test_the_branch_uses_the_same_vat_as_the_first_branch(self):
 		from trevo.trevo.api.trevo_tax import resolve_tax_template
 
-		src = resolve_tax_template(first.name)  # the VAT the first cafe really uses
-		src_row = frappe.get_all("Sales Taxes and Charges", filters={"parent": src}, fields=["rate", "included_in_print_rate"])[0]
-		self.assertEqual(rows[0].rate, src_row.rate)
-		self.assertEqual(rows[0].included_in_print_rate, src_row.included_in_print_rate, "VAT works the same way as in the first cafe")
-		self.assertEqual(frappe.db.get_value("Sales Taxes and Charges Template", tax, "is_default"), 1)
-		self.assertEqual(frappe.db.get_value("Account", rows[0].account_head, "company"), company)
-		# every payment mode of the counter has an account in the new company
-		for p in profile.payments:
-			accounts = frappe.get_all("Mode of Payment Account", filters={"parent": p.mode_of_payment, "company": company})
-			self.assertTrue(accounts, f"{p.mode_of_payment} has an account in {company}")
-		self.assertEqual(frappe.db.count("Trevo Table", {"branch": "Zz Own Pan Cafe"}), 2)
-
-	def test_own_pan_must_be_nine_digits_and_different(self):
 		first = self._first()
-		with self.assertRaises(frappe.ValidationError):
-			trevo_branches.add_branch("Zz Bad Pan", own_company=1, tax_id="12")
-		same = frappe.db.get_value("Company", first.company, "tax_id") or ""
-		if len(same) == 9 and same.isdigit():
-			with self.assertRaises(frappe.ValidationError):
-				trevo_branches.add_branch("Zz Same Pan", own_company=1, tax_id=same)
+		trevo_branches.add_branch("Zz Vat Branch", tables=1)
+		self.assertEqual(resolve_tax_template("Zz Vat Branch"), resolve_tax_template(first.name))
+
+	def test_asking_for_a_different_pan_is_refused_and_nothing_is_made(self):
+		first = self._first()
+		pan = frappe.db.get_value("Company", first.company, "tax_id")
+		companies = frappe.db.count("Company")
+		for extra in ({"own_company": 1, "tax_id": "987654321"}, {"tax_id": "987654321"}, {"company_name": "Zz Other"}):
+			with self.assertRaises(frappe.ValidationError, msg=str(extra)):
+				trevo_branches.add_branch("Zz Own Pan Cafe", tables=1, **extra)
+		frappe.clear_messages()
+		self.assertFalse(frappe.db.exists("Branch", "Zz Own Pan Cafe"))
+		self.assertEqual(frappe.db.count("Company"), companies)
+		self.assertEqual(frappe.db.get_value("Company", first.company, "tax_id"), pan)
 
 	def test_new_branch_can_give_a_discount_even_when_the_copied_counter_cannot(self):
 		first = self._first()
@@ -90,36 +76,45 @@ class TestAddBranch(unittest.TestCase):
 		frappe.db.set_value("POS Profile", out["counter"], "custom_enable_discount", 0)
 		self.assertEqual(int(frappe.db.get_value("POS Profile", out["counter"], "custom_enable_discount")), 0)
 
-	def test_a_company_name_that_exists_is_refused(self):
+	def test_every_branch_counts_its_own_numbers(self):
 		first = self._first()
+		a = trevo_branches.add_branch("Zz Series One", tables=1)
+		b = trevo_branches.add_branch("Zz Series Two", tables=1)
+		rows = frappe.get_all("Trevo Restaurant", fields=["invoice_series_prefix", "aggregator_series_prefix"])
+		self.assertEqual(len({r.invoice_series_prefix for r in rows}), len(rows), "bill prefixes are different")
+		for out in (a, b):
+			self.assertEqual(out["aggregator_prefix"], out["invoice_prefix"] + "AGG-")
+			self.assertEqual(frappe.db.get_value("POS Profile", out["counter"], "custom_kot_naming_series"), out["invoice_prefix"] + "KOT-")
+			self.assertEqual(int(frappe.db.get_value("POS Profile", out["counter"], "restaurant_prefix")), 1)
+		self.assertNotEqual(a["aggregator_prefix"], b["aggregator_prefix"])
+		self.assertNotEqual(a["kot_prefix"], b["kot_prefix"])
+		self.assertNotEqual(a["aggregator_prefix"], frappe.db.get_value("Trevo Restaurant", first.name, "aggregator_series_prefix"))
+
+	def test_a_prefix_another_branch_uses_is_refused_when_edited(self):
+		first = self._first()
+		out = trevo_branches.add_branch("Zz Series Three", tables=1)
+		doc = frappe.get_doc("Trevo Restaurant", "Zz Series Three")
+		doc.invoice_series_prefix = frappe.db.get_value("Trevo Restaurant", first.name, "invoice_series_prefix")
 		with self.assertRaises(frappe.ValidationError):
-			trevo_branches.add_branch("Zz Dup Co", own_company=1, tax_id="123123123", company_name=first.company)
+			doc.save(ignore_permissions=True)
+		doc.reload()
+		doc.aggregator_series_prefix = "bad prefix!"
+		with self.assertRaises(frappe.ValidationError):
+			doc.save(ignore_permissions=True)
+		doc.reload()
+		doc.aggregator_series_prefix = "ZZ3-DELIVERY-"
+		doc.save(ignore_permissions=True)
+		self.assertEqual(out["branch"], "Zz Series Three")
 
-
-	def test_settings_tax_never_touches_an_own_pan_branch(self):
-		from trevo.trevo.api import trevo_tax
-
+	def test_a_branch_that_shares_a_prefix_from_before_can_still_be_saved(self):
 		first = self._first()
-		out = trevo_branches.add_branch("Zz Tax Safe Cafe", tables=1, tax_id="912345678", own_company=1, company_name="Zz Tax Safe Pvt Ltd")
-		own = frappe.db.get_value("Trevo Restaurant", "Zz Tax Safe Cafe", "default_tax_template")
-		self.assertEqual(trevo_tax._company(), first.company)  # the oldest branch's company, whatever was added later
-		trevo_tax.save_tax_settings("off")
-		self.assertEqual(frappe.db.get_value("Sales Taxes and Charges Template", own, "disabled"), 0)
-		self.assertEqual(trevo_tax.resolve_tax_template("Zz Tax Safe Cafe"), own)
-		self.assertIsNone(trevo_tax.resolve_tax_template(first.name))  # the first company did switch VAT off
-		self.assertEqual(frappe.db.get_value("POS Profile", out["counter"], "taxes_and_charges"), own)
-
-	def test_own_pan_company_has_a_bank_account_for_cards_and_wallets(self):
-		out = trevo_branches.add_branch("Zz Bank Cafe", tables=1, tax_id="923456781", own_company=1, company_name="Zz Bank Pvt Ltd")
-		company = out["company"]
-		bank = frappe.db.get_value("Account", {"company": company, "account_type": "Bank", "is_group": 0})
-		cash = frappe.db.get_value("Account", {"company": company, "account_type": "Cash", "is_group": 0})
-		self.assertTrue(bank and bank != cash)
-		for mode in frappe.get_all("Mode of Payment", filters={"enabled": 1}, fields=["name", "type"]):
-			if mode.type == "Cash":
-				continue
-			account = frappe.db.get_value("Mode of Payment Account", {"parent": mode.name, "company": company}, "default_account")
-			self.assertEqual(account, bank, mode.name)
+		out = trevo_branches.add_branch("Zz Series Four", tables=1)
+		shared = frappe.db.get_value("Trevo Restaurant", first.name, "aggregator_series_prefix")
+		frappe.db.set_value("Trevo Restaurant", "Zz Series Four", "aggregator_series_prefix", shared)
+		doc = frappe.get_doc("Trevo Restaurant", "Zz Series Four")
+		doc.default_tax_template = doc.default_tax_template  # another field changes, the old shared prefix is left alone
+		doc.save(ignore_permissions=True)
+		self.assertTrue(out)
 
 
 if __name__ == "__main__":
