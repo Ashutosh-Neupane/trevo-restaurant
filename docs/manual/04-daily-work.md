@@ -147,6 +147,10 @@ When the connection returns, the outbox sends the orders **oldest first, one at 
 request id, so a send that already arrived is never made twice. If the table now has another order, the item turns
 **red** with a plain message, and the waiter chooses to retry or discard. Nothing is dropped silently.
 
+**Numbers never repeat.** An order taken offline has no bill number yet. The server gives every number (bill, delivery-app, kitchen ticket, tax invoice) from the
+branch's own series, one at a time, when the order arrives or is paid, so two phones can never be given the same one. The only slip printed offline is the
+estimate, which says it is not a tax invoice and carries no number.
+
 Limits: if the **server** itself is down (not just the phone's Wi-Fi), the kitchen cannot receive tickets either.
 Two waiters taking the same table offline will conflict: the second gets the red message.
 
