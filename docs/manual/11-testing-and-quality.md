@@ -41,9 +41,12 @@ stops a new customer's install. `sh e2e/fresh_install.sh drop` removes the site.
 
 ## 11.2b The quick check while you work
 
-`sh e2e/quick_round.sh` runs every Python test module 4 at a time on the existing throwaway copy (about 3 minutes).
-Add words to also run the matching browser specs: `sh e2e/quick_round.sh owner receipt`. It makes the copy only when
-there is none. Use it while you change things; the full `sh e2e/full_round.sh` is still the proof before a push.
+`sh e2e/quick_round.sh` runs every Python test module one after another (about 4 minutes in all). The first time it makes the
+throwaway copy and keeps a snapshot of it clean (10 minutes, once). Every later run restores that snapshot and migrates
+it first (about 1 minute), so data left by browser tests, the money tests or the monkey cannot fail a test for no reason.
+Add words to also run the matching browser specs: `sh e2e/quick_round.sh owner receipt`.
+The modules must not run side by side: they share one database and would fail each other.
+Use it while you change things; the full `sh e2e/full_round.sh` is still the proof before a push.
 Why the full round is slow: the browser tests share one till and one set of open orders, so they run one at a time
 (`workers: 1`) by design; about 10 minutes go to making and migrating the copy.
 

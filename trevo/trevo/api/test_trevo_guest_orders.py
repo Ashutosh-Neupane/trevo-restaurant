@@ -31,6 +31,10 @@ class TestGuestOrders(unittest.TestCase):
 			guest_order_check="First order of a table", max_dishes_per_order=30, max_order_amount=0, waiting_minutes=15, table_open_minutes=90)
 		frappe.db.set_value("Trevo Table", TABLE, "guests_open_until", None)
 		frappe.db.commit()
+		# after the commit, so the rollback in tearDown removes it again
+		from trevo.trevo.api.test_support import fresh_till
+
+		fresh_till(frappe.db.get_value("POS Profile", {"disabled": 0, "branch": frappe.db.get_value("Trevo Table", TABLE, "branch")}) or "Nepal Street")
 		self.sessions = []
 
 	def tearDown(self):

@@ -30,7 +30,9 @@ class Restaurant(unittest.TestCase):
 		self.jobs.start()
 		frappe.set_user("Administrator")
 		frappe.db.savepoint("t")
-		self.profile = frappe.get_doc("POS Profile", frappe.db.get_value("POS Profile", {"disabled": 0, "branch": ["is", "set"]}))
+		# the oldest branch (its menu is the sample menu these tests were written for), not "the first profile found"
+		oldest = frappe.get_all("Trevo Restaurant", pluck="branch", order_by="creation", limit=1)[0]
+		self.profile = frappe.get_doc("POS Profile", frappe.db.get_value("POS Profile", {"disabled": 0, "branch": oldest}))
 		self.branch, self.company = self.profile.branch, self.profile.company
 		self.dish, self.price = frappe.db.sql(
 			"""SELECT ip.item_code, ip.price_list_rate FROM `tabItem Price` ip
@@ -58,19 +60,9 @@ class Restaurant(unittest.TestCase):
 		frappe.clear_cache()
 
 	def _open_session(self):
-		if frappe.db.exists("POS Opening Entry", {"pos_profile": self.profile.name, "status": "Open", "docstatus": 1}):
-			return
-		frappe.get_doc(
-			{
-				"doctype": "POS Opening Entry",
-				"pos_profile": self.profile.name,
-				"company": self.company,
-				"user": "Administrator",
-				"period_start_date": frappe.utils.now_datetime(),
-				"posting_date": today(),
-				"balance_details": [{"mode_of_payment": p.mode_of_payment, "opening_amount": 0} for p in self.profile.payments],
-			}
-		).submit()
+		from trevo.trevo.api.test_support import fresh_till
+
+		fresh_till(self.profile.name)
 
 	def order(self, qty=2, customer=GUEST):
 		r = sync_order(
@@ -249,7 +241,12 @@ class TestOffers(Restaurant):
 		self.assertEqual(self.free_rows(self.order(qty=4)), {self.dish: 2})
 
 	def test_a_free_dish_with_a_dish(self):
-		other = frappe.db.get_value("Trevo Menu Item", {"item": ("!=", self.dish), "parenttype": "Trevo Menu"}, "item")
+		# another enabled dish of this branch's own menu (not a disabled one, not another branch's)
+		menu = frappe.db.get_value("Trevo Restaurant", {"branch": self.branch}, "active_menu")
+		other = next(
+			r.item for r in frappe.get_all("Trevo Menu Item", filters={"parent": menu, "item": ("!=", self.dish)}, fields=["item"])
+			if not frappe.db.get_value("Item", r.item, "disabled")
+		)
 		self.offer(kind="free_dish", value=0, buy=1, get=1, free_dish=other)
 		self.assertEqual(self.free_rows(self.order(qty=2)), {other: 2})
 
