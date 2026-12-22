@@ -7,7 +7,7 @@ Honest list. Nothing here is hidden in the code as a half-working feature.
 | What | Waiting for | State |
 |---|---|---|
 | **Fonepay live** | The bank's test (UAT) access, then live keys | The whole flow is built and tested against a pretend Fonepay (`docs/TREVO_FONEPAY_TESTING.md` lists the real steps). Keep **Test mode** on until the bank confirms. |
-| **IRD CBMS sending** | CBMS credentials from the tax office | `trevo_compliance` can already send, log and retry (chapter 5a); it is switched off and has never been tested with the IRD. Trevo shows no CBMS state on its own screens yet. |
+| **IRD CBMS sending** | CBMS credentials from the tax office | `trevo_compliance` sends, logs, retries (and stops after 3 tries) and was tested on the IRD **test** server on 22 Dec 2026 (chapter 5a.3); Settings, Ready to open? shows its state. Only the real login and the IRD's approval are missing, so it stays switched off on the real site. |
 | **Real printers** | The restaurant's devices | Network printing and QZ Tray are built; they must be tried on the real printer (`docs/GO_LIVE_CHECKLIST.md`). |
 | **A real busy day** | The restaurant | Run one with cash only before trusting any other way to pay. |
 

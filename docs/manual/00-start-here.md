@@ -101,7 +101,7 @@ tables, staff, costs or stock.
 
 **Not proven yet, and you must check by hand:**
 a real receipt printer and cash drawer; real Fonepay payments; a real iPhone install; a real busy night; the tax
-office (IRD) sending, which is built but switched off until tested with the tax office; the real site's three
+office (IRD) sending, which was tested on the IRD's **test** server (both published test logins, bills, repeats, credit notes, a whole day) but is switched off on the real site until you have your own login and the IRD's approval; the real site's three
 branches getting their branch-limited permissions at the next migrate. Use `docs/GO_LIVE_CHECKLIST.md` and take
 **cash only on the first day**.
 

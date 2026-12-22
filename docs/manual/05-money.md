@@ -183,8 +183,8 @@ What exists in Trevo:
 - **trevo_compliance** (a separate app on the same server) is the layer that will send bills to the tax office (CBMS).
   Chapter 5a explains it fully.
 
-What does **not** exist yet: live sending to the tax office. It is switched off until it is tested with the IRD (chapter 5a).
-Do not turn it on without the developer.
+Live sending is built and was tested against the IRD's **test server** (chapter 5a.3). On the real site it is still switched off:
+it needs your own PAN, username and password and the IRD's approval. Do not turn it on without the developer.
 
 ## 5.13 What lands in the ERPNext books, in one table
 

@@ -51,20 +51,33 @@ credit note from being posted at closing. That was fixed.
 **What Trevo's own IRD reports use.** The five reports in the manager app (chapter 8.3) read the bills directly. They do not
 use the compliance app.
 
-## 5a.3 Known problems before it can go live
+## 5a.3 What was fixed and tested (22 Dec 2026)
 
-| # | Problem | What to do |
+Everything below was run against the **IRD's own test server** (`cbapi.ird.gov.np`) with fake bills on a throw-away copy,
+using both published test logins (seller PAN 999999999: user `Test_CBMS` with password `test@321`, and user and password
+`999999999`). Both were accepted. A bill, the same bill again (answer 101, "already exists", counted as sent), a credit note,
+and a whole day closed in Trevo all reached the IRD by themselves.
+
+| # | Problem found | What was done |
 |---|---|---|
-| 1 | **"At day close" merges many bills into one Sales Invoice** per customer. The IRD wants one entry per bill. | Use **Right after payment** for any counter that sends to CBMS |
-| 2 | **Two bill numbers.** CBMS would get the Sales Invoice number; the printed bill shows the POS Invoice number. | Decide one number the guest sees and the tax office has, before the first send |
-| 3 | The compliance **print counter** is on Sales Invoice printing. Trevo prints from the POS Invoice, so it probably counts nothing. (Read from the code, not run.) | Decide whether the IRD "copy of bill" count is needed |
-| 4 | Nothing has been tested against the IRD, not even their test server | Get credentials and test access |
+| 1 | "At day close" merged all bills of a customer into one Sales Invoice, so the IRD saw one total a day | Readiness shows a to-do when sending is on and a till merges at day close. Also, closing now posts any bill whose background job had not run yet **one by one** (the real till profiles already use "Right after payment") |
+| 2 | Two bill numbers: the paper shows `INV-00030`, the IRD got `ACC-SINV-2026-00021` | The IRD is now told the **number on the paper**. A Sales Invoice made from exactly one POS Invoice is reported under that POS Invoice's number; a credit note names the paper number of the bill it cancels |
+| 3 | A failed send was retried forever (each try wrote a fresh log that started at zero) | One try per bill each time, waiting 5, 10, 20 minutes, and **stopping after "Retry Attempts"** (default 3). A person fixes it, then presses *Sync to CBMS* |
+| 4 | The send could start before the bill was saved | It now waits for the commit |
+| 5 | The IRD sometimes answers a cold first request with nothing | Asked once more at once; an empty answer is logged in words |
+| 6 | Nothing stopped the test login going to the live server, or sending with no Environment chosen | **Safeguard:** nothing is sent until *Environment* is Test or Live; the address must be https; the IRD test login (PAN 999999999) on **Live** is refused with a clear message |
+| 7 | The test PAN could be copied into the company's PAN and onto receipts | The IRD test PAN, and any setup whose Environment is Test, never count as the company's PAN |
+| 8 | The manager could not see that bills were failing | Settings, Ready to open? shows the tax-office line: test server, unsafe settings, bills stuck after several tries |
+
+Still true: the print counter (*Copy of Original*) is on Sales Invoice printing, and Trevo prints from the POS Invoice, so
+it probably counts nothing (read from the code, not run).
 
 ## 5a.4 Before switching it on (checklist)
 
 1. CBMS user name, password and seller PAN from the tax office, and their test address.
-2. On a **copy**, fill *CBMS Setting*, switch **auto-send** on, set the counter to *Right after payment*.
+2. On a **copy**, fill *CBMS Setting*, choose Environment **Test**, switch **auto-send** on, set the counter to *Right after payment*. Test script: `docker exec -i ... python - A < e2e/ird/ird_send.py` (A or B login) and `e2e/ird/ird_day.py` (a whole day).
 3. Pay a bill, refund a bill; check the invoice shows *CBMS Status = Success* and *CBMS Logs* shows the answer.
 4. Test a failure (wrong password): the status shows *Failed* and the retry runs.
-5. Settle the bill-number question (problem 2).
-6. Only then change the real site, after a backup (chapter 10).
+5. The bill number is settled: the IRD gets the number on the paper (5a.3, row 2).
+6. Going live, with the IRD's approval: set Environment to **Live**, type **your own** seller PAN, username and password, switch auto-send on, then send one small real bill and check *CBMS Status = Success*. After a backup (chapter 10).
+7. Today the CBMS Setting on the real site is left **empty and switched off** on purpose.

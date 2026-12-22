@@ -57,7 +57,13 @@ The bank must give you: merchant code, API username, password, secret key, the *
 If Fonepay does not work in section G, **do not use it with guests**. Send the developer the screen and the time. Every request and answer is kept in *Trevo Fonepay Log* (secrets removed), so the developer can see exactly what Fonepay said.
 
 ## H. IRD (tax office)
-- [ ] Bills carry the IRD fields. Live sending to the tax office is **off** until it is tested with the IRD; ask the developer before turning it on.
+- [ ] Bills carry the IRD fields. Live sending is **off** until you have the IRD's approval.
+- [ ] Sending was tested on the IRD **test** server (done by the developer, 22 Dec 2026, both published test logins).
+- [ ] Every till is set to create the Sales Invoice **Right after payment** (Settings, Ready to open? shows a to-do if not).
+- [ ] When the IRD approves you: in CBMS Setting choose **Live**, type **your own** PAN, username and password, switch auto-send on.
+- [ ] Pay one small real bill. The Sales Invoice shows **CBMS Status = Success**, and the number the IRD got is the one on the paper bill.
+- [ ] Stop the internet for a minute and pay a bill: it shows Failed, then goes through by itself after the internet returns (it tries 3 times, waiting longer each time).
+- [ ] Settings, Ready to open? has a green tax-office line and no stuck bills.
 
 ## When to stop and call the developer
 - A bill is marked paid but the money is not in your bank.
