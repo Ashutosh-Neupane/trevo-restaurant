@@ -39,6 +39,14 @@ If it says the copy already exists, run `sh e2e/drop_copy.sh` first.
 default that points at a record only a used site has (for example a Mode of Payment) passes on a copy of a real site and
 stops a new customer's install. `sh e2e/fresh_install.sh drop` removes the site.
 
+## 11.2b The quick check while you work
+
+`sh e2e/quick_round.sh` runs every Python test module 4 at a time on the existing throwaway copy (about 3 minutes).
+Add words to also run the matching browser specs: `sh e2e/quick_round.sh owner receipt`. It makes the copy only when
+there is none. Use it while you change things; the full `sh e2e/full_round.sh` is still the proof before a push.
+Why the full round is slow: the browser tests share one till and one set of open orders, so they run one at a time
+(`workers: 1`) by design; about 10 minutes go to making and migrating the copy.
+
 ## 11.3 Python tests
 
 | Module | Tests | Covers |
