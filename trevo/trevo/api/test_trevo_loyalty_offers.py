@@ -40,6 +40,14 @@ class Restaurant(unittest.TestCase):
 			WHERE ip.price_list = %s AND ip.price_list_rate > 0 LIMIT 1""",
 			self.profile.selling_price_list,
 		)[0]
+		# Administrator is on every branch and getBranch() takes the first row it finds; a real cashier has one branch.
+		# Pin it so the order is taken on the branch whose menu and prices this test chose.
+		self.pins = [
+			patch("trevo.trevo.doctype.trevo_order.trevo_order.getBranch", lambda: self.branch),
+			patch("trevo.trevo_pos.api.getBranch", lambda: self.branch),
+		]
+		for pin in self.pins:
+			pin.start()
 		self._open_session()
 		if not frappe.db.exists("Customer", GUEST):
 			frappe.get_doc(
@@ -56,6 +64,8 @@ class Restaurant(unittest.TestCase):
 		frappe.set_user("Administrator")
 		frappe.db.rollback()
 		frappe.db.commit = self.commit
+		for pin in self.pins:
+			pin.stop()
 		self.jobs.stop()
 		frappe.clear_cache()
 
