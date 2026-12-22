@@ -600,6 +600,12 @@ def get_settings():
 def save_settings(values):
 	"""Save Fonepay settings and offer the Fonepay mode on every active POS Profile."""
 	_check_manager()
+	# One Fonepay merchant account serves the whole site and this puts it on every branch's till, so a manager who is
+	# limited to some branches may not change it (Frappe would also refuse the other branches' POS Profiles half-way).
+	from trevo.trevo.api.trevo_setup import permitted_branches
+
+	if permitted_branches() is not None:
+		frappe.throw(_("Only the owner, or a manager of every branch, can change the Fonepay settings."), frappe.PermissionError)
 	values = frappe.parse_json(values)
 	if not isinstance(values, dict):
 		frappe.throw(_("Settings were not understood."))

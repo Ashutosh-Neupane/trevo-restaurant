@@ -20,6 +20,11 @@ const failed = [];
 const step = async (n, fn) => { try { await fn(); } catch (e) { failed.push(n + ': ' + String(e.message).split('\n')[0]); } };
 
 await step('fonepay-settings', async () => {
+  // Fonepay is one merchant account for the whole site: the owner (or a manager of every branch) saves it, not a one-branch manager
+  const octx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  await octx.request.post(B + '/api/method/login', { form: creds.owner });
+  const p = await octx.newPage();
+  const settle = async (ms = 1500) => { await p.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(ms); };
   await p.goto(B + '/trevo/settings/payments'); await settle(2000);
   const on = p.getByRole('switch', { name: /fonepay/i });
   if ((await on.getAttribute('aria-checked')) !== 'true') { await on.click(); await settle(400); }
@@ -31,8 +36,9 @@ await step('fonepay-settings', async () => {
   if ((await tm.getAttribute('aria-checked')) !== 'true') { await tm.click(); await settle(400); }
   await p.locator('#fp-test-url').fill('https://test-address-from-your-bank.example/api');
   await p.getByRole('button', { name: 'Save', exact: true }).click(); await settle(1500);
-  await p.reload(); await settle(2000);
-  await shot('fonepay-settings');
+  await p.reload(); await p.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(2000);
+  await p.screenshot({ path: path.join(OUT, 'fonepay-settings.png') });
+  await octx.close();
 });
 
 // A bill on table T1, then the payment screen with the pretend Fonepay.

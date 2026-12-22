@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 import frappe
 from frappe.utils import add_to_date, now_datetime, today
 
+from trevo.trevo.api.trevo_setup import permitted_branches
 from trevo.trevo.api import trevo_fonepay as tf
 
 PAYMENT = tf.PAYMENT
@@ -447,6 +448,24 @@ class TestTrevoFonepay(unittest.TestCase):
 		self.assertNotIn("new-key", str(out))
 		self.assertEqual(frappe.get_doc(tf.SETTINGS).get_password("secret_key"), "new-key")
 		self.assertEqual(frappe.get_doc(tf.SETTINGS).get_password("password"), "pw-secret")  # blank = keep
+
+	def test_fonepay_settings_are_for_the_owner_or_a_manager_of_every_branch(self):
+		# found by the training-picture script: a one-branch manager's save was refused half-way (no write right on the other
+		# branches' POS Profiles) and nothing was saved. Now the refusal is clear and up front; an unrestricted manager can save.
+		user = "fp.manager@example.com"
+		if not frappe.db.exists("User", user):
+			frappe.get_doc({"doctype": "User", "email": user, "first_name": "FP", "send_welcome_email": 0, "roles": [{"role": "Trevo Manager"}]}).insert(ignore_permissions=True)
+		branches = frappe.get_all("Branch", pluck="name")
+		frappe.set_user(user)
+		self.assertIsNone(permitted_branches())
+		tf.save_settings({"enabled": 1})  # a manager of every branch: fine
+		frappe.set_user("Administrator")
+		frappe.get_doc({"doctype": "User Permission", "user": user, "allow": "Branch", "for_value": branches[0]}).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+		frappe.set_user(user)
+		with self.assertRaisesRegex(frappe.PermissionError, "Only the owner"):
+			tf.save_settings({"enabled": 1})
+		frappe.set_user("Administrator")
 
 	def test_only_managers_change_settings(self):
 		frappe.set_user("Guest")
