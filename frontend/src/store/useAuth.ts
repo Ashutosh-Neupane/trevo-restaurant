@@ -64,6 +64,7 @@ export function useAuth(): AuthState {
   const isManager = useMemo(
     () =>
       roles.includes('Trevo Manager') ||
+      roles.includes('Trevo Admin') ||
       roles.includes('Administrator') ||
       roles.includes('System Manager'),
     [roles]

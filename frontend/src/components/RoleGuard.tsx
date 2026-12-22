@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Card, Spinner } from '@trevo/ui';
 import { getLoggedUser, getUserRoles } from '@trevo/core';
 
+/** Who may open the manager app: managers, and the owner (Trevo Admin / System Manager / Administrator). */
+export const MANAGER_APP_ROLES = ['Trevo Manager', 'Trevo Admin', 'System Manager', 'Administrator'];
+
 interface RoleGuardProps {
   children: React.ReactNode;
 }
@@ -27,7 +30,7 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({ children }) => {
         }
 
         const roles = await getUserRoles(userId);
-        setHasRole(roles.roles.includes('Trevo Manager'));
+        setHasRole(MANAGER_APP_ROLES.some((role) => roles.roles.includes(role)));
       } catch (e) {
         console.error('Failed to check user role', e);
         setHasRole(false);

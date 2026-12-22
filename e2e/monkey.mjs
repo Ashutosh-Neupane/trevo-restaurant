@@ -12,19 +12,63 @@ const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const creds = JSON.parse(fs.readFileSync(new URL('./creds.json', import.meta.url), 'utf8'));
 
+const MANAGER_PAGES = ['/trevo/dashboard', '/trevo/menu', '/trevo/stock', '/trevo/table', '/trevo/room', '/trevo/pos-profile', '/trevo/user', '/trevo/branch', '/trevo/production-unit', '/trevo/aggregator', '/trevo/qr-codes', '/trevo/guest-accounts',
+  '/trevo/settings', '/trevo/settings/day-end', '/trevo/settings/offers', '/trevo/settings/guest-points', '/trevo/settings/tax', '/trevo/settings/ready', '/trevo/settings/start', '/trevo/settings/guest-ordering', '/trevo/settings/import-menu', '/trevo/settings/sample', '/trevo/settings/workflow', '/trevo/settings/payments', '/trevo/settings/report-access',
+  '/trevo/reports', '/trevo/reports/today-sales', '/trevo/reports/daywise-sales', '/trevo/reports/daywise-invoices', '/trevo/reports/month-wise-sales', '/trevo/reports/time-wise-sales', '/trevo/reports/service-wise-sales', '/trevo/reports/cancelled-invoices', '/trevo/reports/average-bill-value', '/trevo/reports/item-wise-sales', '/trevo/reports/customer-data', '/trevo/reports/repeated-customers', '/trevo/reports/employee-sales', '/trevo/reports/daily-pnl',
+  '/trevo/reports/ird/sales', '/trevo/reports/ird/sales-return', '/trevo/reports/ird/cancellation', '/trevo/reports/ird/materialized', '/trevo/reports/ird/vat-summary'];
+// guest: no login. The QR address of one table is made by the manager first (see below).
 const START = {
-  manager: ['/trevo/dashboard', '/trevo/menu', '/trevo/stock', '/trevo/table', '/trevo/user', '/trevo/settings', '/trevo/reports/daily-pnl', '/trevo/reports/today-sales', '/pos/tables', '/pos/orders', '/kitchen'],
-  waiter: ['/pos/tables', '/pos/orders'],
-  cashier: ['/pos/orders', '/pos/tables'],
+  manager: [...MANAGER_PAGES, '/pos/tables', '/pos/orders', '/kitchen'],
+  owner: [...MANAGER_PAGES],
+  waiter: ['/pos/tables', '/pos/orders', '/pos/dashboard'],
+  cashier: ['/pos/orders', '/pos/tables', '/pos/dashboard'],
   kitchen: ['/kitchen'],
+  guest: [],
 }[WHO];
 const TEXTS = ['Momo', '12', '0', '-5', '99999999', '', ' ', '<b>x</b>', 'a'.repeat(200), 'नेपाल', "'; drop table--"];
 const SKIP = /log ?out|sign ?out|delete site|erase|reset all|wipe|remove sample/i;
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: pick([{ width: 390, height: 844 }, { width: 1280, height: 800 }]) });
-const login = await ctx.request.post(B + '/api/method/login', { form: creds[WHO] });
-if (!login.ok()) throw new Error('login failed');
+// Open the till first (as the manager), so the cashier and the waiter reach the real order and payment screens.
+{
+  const boss = await browser.newContext();
+  await boss.request.post(B + '/api/method/login', { form: creds.manager });
+  const get = async (m) => ((await (await boss.request.get(B + '/api/method/' + m)).json()).message);
+  const prof = await get('trevo.trevo_pos.api.getPosProfile');
+  let till = await get('trevo.trevo.api.trevo_closing.get_till_session');
+  const today = new Date().toISOString().slice(0, 10);
+  if (till && till.name) {
+    const opened = (await (await boss.request.get(B + '/api/resource/POS Opening Entry/' + encodeURIComponent(till.name))).json()).data;
+    if (String(opened.posting_date).slice(0, 10) !== today) {
+      // a copy of the real site carries an old till: close it the way the Close screen does
+      const summ = (await (await boss.request.get(B + '/api/method/trevo.trevo.api.trevo_closing.get_closing_summary', { params: { pos_opening_entry: till.name } })).json()).message;
+      const counted = Object.fromEntries(summ.payments.map((p) => [p.mode_of_payment, p.expected_amount]));
+      let res = (await (await boss.request.post(B + '/api/method/trevo.trevo.api.trevo_closing.close_session', { data: { pos_opening_entry: till.name, counted: JSON.stringify(counted), bills: summ.bills } })).json()).message;
+      for (let i = 0; i < 40 && res && res.status === 'Queued'; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        res = (await (await boss.request.get(B + '/api/method/trevo.trevo.api.trevo_closing.get_closing_status', { params: { name: res.name } })).json()).message;
+      }
+      till = null;
+    }
+  }
+  if (prof && !(till && till.name)) {
+    await boss.request.post(B + '/api/method/trevo.trevo_pos.api.create_pos_opening_entry', { data: { pos_profile: prof.pos_profile, company: prof.company, balance_details: [{ mode_of_payment: 'Cash', opening_amount: 500 }] } });
+  }
+}
+if (WHO === 'guest') {
+  // a guest holds only the table's QR link: the manager makes it, then the monkey works as a person with no login
+  const boss = await browser.newContext();
+  await boss.request.post(B + '/api/method/login', { form: creds.manager });
+  const t = await boss.request.post(B + '/api/method/trevo.trevo.api.self_ordering.generate_qr_token', { data: { profile: 'Nepal Street QR', table: process.env.E2E_TABLE || 'Nepal Street T5' } });
+  const token = (await t.json()).message;
+  if (!token) throw new Error('no QR token for the guest');
+  await boss.request.post(B + '/api/method/trevo.trevo.api.trevo_guest_orders.open_table_for_guests', { data: { table: process.env.E2E_TABLE || 'Nepal Street T5' } }).catch(() => undefined);
+  START.push('/order?t=' + token);
+} else {
+  const login = await ctx.request.post(B + '/api/method/login', { form: creds[WHO] });
+  if (!login.ok()) throw new Error('login failed');
+}
 const page = await ctx.newPage();
 
 const problems = new Map();
@@ -48,7 +92,7 @@ while (Date.now() < end) {
   try {
     if (actions % 25 === 0 || !page.url().startsWith(B)) { await page.goto(B + pick(START), { timeout: 20000 }); await page.waitForTimeout(1200); }
     const targets = await page.locator('button:visible, a[href]:visible, [role=tab]:visible, [role=switch]:visible, [role=checkbox]:visible, input:visible, textarea:visible, [role=combobox]:visible').all();
-    if (!targets.length) { await page.goto(B + pick(START)); continue; }
+    if (!targets.length) { note('nothing to click', ((await page.locator('body').innerText().catch(() => '')) || '(blank)').replace(/\s+/g, ' ').slice(0, 120), page.url()); actions++; await page.goto(B + pick(START)); continue; }
     const el = pick(targets);
     const label = ((await el.innerText({ timeout: 800 }).catch(() => '')) + ' ' + ((await el.getAttribute('aria-label').catch(() => '')) || '')).trim();
     if (SKIP.test(label)) continue;
@@ -63,7 +107,7 @@ while (Date.now() < end) {
     if (blank) note('blank screen', 'page shows nothing', page.url());
     const crash = await page.getByText(/something went wrong|unexpected error|application error/i).count();
     if (crash) note('error screen', 'a crash message is shown', page.url());
-  } catch { /* the target moved or vanished: normal for a monkey */ }
+  } catch (e) { if (process.env.MONKEY_DEBUG) console.log('swallowed:', String(e).split('\n')[0].slice(0, 200)); /* the target moved or vanished: normal for a monkey */ }
   actions++;
 }
 await browser.close();

@@ -80,6 +80,21 @@ cashier's computer, with signed print jobs; the QZ host is set per counter), or 
 backup. The server records that a bill was printed (`invoice_printed`), counts the copies, and refuses a bill print
 before payment. If a printer is off, you get a clear message and the **order is not lost**.
 
+### The top of every printed bill follows the data
+
+The estimate, the bill (receipt), the merged bill and the day's tax invoice all take their top lines from one place
+(`trevo_receipt_header`, `trevo/trevo/api/trevo_receipt_header.py`). Nothing is typed into a print format:
+
+| Line | Comes from |
+|---|---|
+| Big name | the branch's restaurant (Settings → Branches), found from the bill's restaurant, or its branch, or its POS Profile; the company name when the bill has none |
+| Small name under it | the company name, only when it is not the same as the big name |
+| Address and phone | that branch's own address (Restaurant details → Address); if it has none, the address on the bill (the company's) |
+| PAN | the company's PAN, else the tax-office (CBMS) seller PAN: the one PAN rule of chapter 5 |
+
+So: a take-away bill at Cafe Patan prints "Cafe Patan" and Cafe Patan's address, a table bill at Lakeside prints Lakeside's;
+change a name, an address or the PAN and the next bill shows it. Proof: `test_trevo_receipt_header` (8 tests, real rendered bills).
+
 ## 6.5 Ingredients and recipes
 
 Trevo uses ERPNext's own stock so the books stay right.

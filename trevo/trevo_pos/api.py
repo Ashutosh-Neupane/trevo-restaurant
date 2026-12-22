@@ -138,7 +138,12 @@ def getBranch():
     """
     branch_array = frappe.db.sql(sql_query, user, as_dict=True)
     if not branch_array:
-        frappe.throw("User is not Associated with any Branch.Please refresh Page")
+        # The owner is not branch staff, but on a site with one branch the POS is theirs to look at as well.
+        if frappe.session.user == "Administrator" or {"System Manager", "Trevo Admin"} & set(frappe.get_roles()):
+            only = frappe.get_all("Trevo Restaurant", pluck="branch", limit=2)
+            if len(only) == 1:
+                return only[0]
+        frappe.throw(_("You are not added to any branch yet. Ask the owner to add you under Staff."))
 
     branch_name = branch_array[0].get("branch")
 

@@ -90,10 +90,9 @@ setup_wizard_requires = [
 # ----------
 
 # add methods and filters to jinja environment
-# jinja = {
-# 	"methods": "trevo.utils.jinja_methods",
-# 	"filters": "trevo.utils.jinja_filters"
-# }
+jinja = {
+	"methods": ["trevo.trevo.api.trevo_receipt_header.trevo_receipt_header"],
+}
 
 # Installation
 # ------------

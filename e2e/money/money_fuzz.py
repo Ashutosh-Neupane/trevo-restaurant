@@ -96,12 +96,20 @@ assert ok, prof
 PROFILE, CASHIER, OWNER, COMPANY = prof["pos_profile"], prof["cashier"], prof["owner"], prof["company"]
 ok, tax = call("trevo.trevo.api.trevo_tax.get_tax_settings", verb="GET")
 MODE, RATE = (tax.get("mode"), D(tax.get("rate"))) if ok else ("off", D(0))
-ok, till = call("trevo.trevo.api.trevo_closing.get_till_session", verb="GET")
-if not ok or not (till or {}).get("name"):
-	ok, till = call("trevo.trevo_pos.api.create_pos_opening_entry", {"pos_profile": PROFILE, "company": COMPANY, "balance_details": [{"mode_of_payment": "Cash", "opening_amount": 500}]})
-	assert ok, till
-	ok, till = call("trevo.trevo.api.trevo_closing.get_till_session", verb="GET")
-TILL = till["name"]
+sys.path.insert(0, __file__.rsplit("/", 1)[0])
+from _till import fresh_till  # noqa: E402
+
+
+def _call(m, a=None, verb="POST"):
+	ok, out = call(m, a, verb)
+	return (200 if ok else out["status"]), out
+
+
+def _rest(path):
+	return get_doc(*path.split("/", 1))
+
+
+TILL = fresh_till(_call, _rest, PROFILE, COMPANY)
 price_list = get_doc("POS Profile", PROFILE)["selling_price_list"]
 dishes = {}
 for pr in get_list("Item Price", [["price_list", "=", price_list], ["selling", "=", 1]], ["item_code", "price_list_rate"], 200):
