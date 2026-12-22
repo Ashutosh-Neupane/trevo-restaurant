@@ -25,6 +25,13 @@ uses `Trevo Manager` for that.
 When a person signs in, Trevo sends them to the right place. A kitchen user lands on the kitchen screen. Everyone
 else who works at the counter lands on the POS. The manager app (`/trevo`) opens for managers and owners.
 
+## The owner and the manager app
+
+The manager app (`/trevo`) opens for **Trevo Manager, Trevo Admin and System Manager** (and Administrator). The owner
+does not need to be a manager of any branch to use it; a cashier, waiter or cook who opens it is told *Access Denied*.
+A manager limited to one branch is shown only that branch (branch list, reports, stock) and only that branch's books in
+ERPNext. A cashier, waiter or cook can read only their own User record.
+
 ## What each role can do
 
 | Action | Waiter | Cashier | Manager | Owner |

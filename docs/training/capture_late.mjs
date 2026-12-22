@@ -31,7 +31,7 @@ await step('dayend', async () => {
   };
   await call('set_day_end_check', { on: 1 });
   const stock = await call('get_stock', { branch: 'Nepal Street' }, true);
-  const bought = stock.ingredients.filter((i) => !i.made && i.qty);
+  const bought = stock.ingredients.filter((i) => !i.made && i.qty > 0); // a copy of a real site can hold negative stock; it cannot be counted as below zero
   const counts = bought.map((i, n) => ({ item: i.item, qty: n === 1 ? Math.round(i.qty * 0.93) : n === 3 ? Math.round(i.qty * 0.97) : i.qty }));
   await call('count_stock', { counts: JSON.stringify(counts), branch: 'Nepal Street' });
   await p.goto(B + '/trevo/stock'); await settle(2500);

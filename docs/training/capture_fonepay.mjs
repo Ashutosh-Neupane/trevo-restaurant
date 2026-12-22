@@ -56,6 +56,10 @@ await step('fonepay-payment', async () => {
   await p.getByText('Table Nepal Street T1').first().click(); await settle(2000);
   await p.getByRole('button', { name: 'Payment', exact: true }).click(); await settle(1500);
   const dlg = p.locator('[role=dialog]').last();
+  if (!(await dlg.getByLabel(/fonepay/i).count())) {
+    const fields = await dlg.locator('input').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.id || e.name));
+    throw new Error('no Fonepay field in the Payment dialog; its fields: ' + JSON.stringify(fields) + '; text: ' + (await dlg.innerText()).replace(/\s+/g, ' ').slice(0, 160));
+  }
   await dlg.getByLabel(/fonepay/i).first().fill('100'); await settle(500);
   await shot('fonepay-payment');
   await dlg.getByRole('button', { name: /Show Fonepay QR/ }).click(); await settle(1500);

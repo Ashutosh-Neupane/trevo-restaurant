@@ -10,13 +10,14 @@ Version this manual describes: **Trevo 3.0.0-beta.1** on **Frappe 16 and ERPNext
 
 | You are... | Read these chapters |
 |---|---|
-| The owner, and you want to understand everything | All of them, in order. Chapters 1 to 7 are about the restaurant. Chapters 9 to 11 are about the machine. |
+| The owner, and you want to understand everything | Chapter 0 first, then all of them, in order. Chapters 1 to 7 are about the restaurant. Chapters 9 to 11 are about the machine. |
 | A manager who sets things up | 1, 2, 3, 8, then 5 and 6 |
 | A waiter, cashier or kitchen cook | 4 (your part only). The pictures are in `docs/training/Trevo-Training.pdf` |
 | The person who looks after the server | 9, 10, 11, 12 |
 
 ## The chapters
 
+0. [Start here: a guided tour](00-start-here.md): the whole system in plain words, one day step by step, the money rules, what is proven and what is not.
 1. [The big picture](01-big-picture.md): what Trevo is made of, the three screens, how one order travels, how one day goes.
 2. [People and roles](02-people-and-roles.md): the four roles, who can do what, branches, tills, PINs.
 3. [Setting up](03-setting-up.md): everything to do once, in the right order, and what each step really does.

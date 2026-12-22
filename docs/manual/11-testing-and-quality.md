@@ -29,7 +29,7 @@ About 25 minutes. Keep the Mac awake (a sleeping Mac pauses Docker, and every te
 
 If it says the copy already exists, run `sh e2e/drop_copy.sh` first.
 
-**Read the result like this:** every Python line ends with `OK`; the browser line says `98 passed`; every monkey line says
+**Read the result like this:** every Python line ends with `OK`; the browser line says `100 passed`; every monkey line says
 `0 different problems`. Anything else: do not ship.
 
 ## 11.2a Fresh install check
@@ -88,7 +88,7 @@ menu import, offers) run as plain Python from `sites/`:
 
 Tests that must save for real (guest ordering opens a session and commits) put the settings back in `tearDown`.
 
-## 11.4 Browser tests (98)
+## 11.4 Browser tests (100)
 
 | File | Checks |
 |---|---|
@@ -160,8 +160,8 @@ busy night. Do `docs/GO_LIVE_CHECKLIST.md` for these, **with cash only on the fi
 
 ## 11.7 Last full result (21 Dec 2026, a clean copy of the real site)
 
-- Python: all 14 modules `OK` (stock 18, counter items 16, reports 17, stations 14, pnl 11, branches 7, receipt 5, ...).
-- Browser: 98 of 98 passed, including the kitchen stations, discounts, ready-dish notifications, three cafes in one company (a branch with its own PAN is refused), and the day close.
+- Python: all 31 modules `OK` (loyalty and offers 47, fonepay 41, dashboard 29, self ordering 27, guest orders 27, stock 18, reports 17, counter items 16, readiness 15, pan 14, stations 14, books access 10, receipt header 8, security 6, ...).
+- Browser: 100 of 100 passed (22 Dec 2026), including the kitchen stations, discounts, ready-dish notifications, three cafes in one company (a branch with its own PAN is refused), and the day close.
 - A brand-new site installs the app with `sh e2e/fresh_install.sh` (ERPNext, HRMS, Trevo, migrate).
 - Random clicks, 90 s each as manager, waiter, cashier and kitchen: 0 problems.
 - Known rare event: a payment can meet the background job that posts the previous bill and the database rolls the payment back whole

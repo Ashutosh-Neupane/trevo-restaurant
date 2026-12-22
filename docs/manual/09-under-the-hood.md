@@ -171,6 +171,18 @@ merge and unmerge tables, split bill, transfer table or captain, release tables,
 7. **Secrets** (Fonepay password and secret key, staff PIN, QR signing secret) are Frappe Password fields, encrypted with
    the site key. Logs have them removed.
 8. **Rate limits:** refund PIN (5 tries, 5 minutes), tablet staff PIN, the public guest context call (60 per minute).
+9. **The setup steps are owner-only.** Creating a user, a company or a branch through the setup calls needs
+   System Manager or Trevo Admin; even then a setup user can only be a cashier, captain, kitchen or manager.
+10. **Floor staff see only their own User record** (`trevo_security.py`: a list query condition and a permission check).
+    The POS picks a captain through `trevo_staff.list_captains`, which returns names only. Managers and owners keep
+    the standard rights because they manage staff.
+11. **Browser protection headers** on every answer (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+    `Permissions-Policy`, and HSTS over https), added by an `after_request` hook; a header the web server sets is kept.
+    A strict Content-Security-Policy is left out on purpose: Frappe's own pages use inline scripts.
+12. **One line is at most 1,000 portions.** A typo like 1,000,000 never becomes a bill, a stock movement and a tax entry.
+13. **Redirect guards.** The two places that send the browser to an address given by the server (the payment page and a
+    dashboard shortcut) accept only `https://` or a path on this site.
+14. **Guest endpoints are listed in a test** (`test_trevo_security`): adding one by accident fails the test.
 
 ## 9.8 Migrations and data fixes
 

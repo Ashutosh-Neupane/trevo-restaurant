@@ -47,6 +47,9 @@ The apps on the real site: frappe 16.56, erpnext 16.55, hrms 16.54, trevo 3.0.0-
 changed. A new module is not even imported until restart. Symptom: you fixed a bug, the screen still shows the old
 behaviour. Restart first, then test.
 
+**How long a restart takes:** the container rebuilds some apps when it starts (one of them, the help desk, may print a failed
+build; the site still starts). Allow **10 to 14 minutes** and wait until `/api/method/ping` answers 200 before testing.
+
 ## 10.3 Backups
 
 A backup has three files: the database, the public files, the private files.
