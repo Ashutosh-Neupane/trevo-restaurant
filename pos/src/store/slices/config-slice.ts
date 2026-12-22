@@ -1,5 +1,6 @@
 import { StateCreator } from 'zustand';
 import { AuthSlice } from './auth-slice';
+import { parseFrappeError } from '@trevo/core';
 import { getCombinedPosProfile, PosProfileCombined } from '../../lib/pos-profile-api';
 
 interface RolePermission {
@@ -117,7 +118,8 @@ export const createConfigSlice: StateCreator<
       set({ isLoading: false });
     } catch (error) {
       set({ 
-        error: (error as Error).message,
+        // the server's own words ("You are not added to any branch yet..."), not Frappe's generic "There was an error."
+        error: parseFrappeError(error, (error as Error).message),
         isLoading: false,
       });
     }
