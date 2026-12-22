@@ -22,7 +22,7 @@ for t in trevo_counter_items self_ordering trevo_dashboard trevo_kitchen_flow tr
   $BENCH "bench --site trevo-e2e.localhost run-tests --lightmode --skip-before-tests --module trevo.trevo.api.test_$t 2>&1" | grep -E "^Ran |^OK|^FAILED" | tr '\n' ' '; echo
 done
 # these use a rolled-back transaction and run as plain Python
-for t in trevo_guest_orders trevo_readiness trevo_menu_import trevo_fonepay trevo_stock trevo_pnl trevo_loyalty_offers trevo_multi_branch trevo_branches trevo_phone trevo_discount trevo_receipt_header trevo_security trevo_accounts trevo_branch_stock trevo_reports trevo_receipt trevo_pan trevo_books_access trevo_print trevo_stations; do
+for t in trevo_closing_posts trevo_guest_orders trevo_readiness trevo_menu_import trevo_fonepay trevo_stock trevo_pnl trevo_loyalty_offers trevo_multi_branch trevo_branches trevo_phone trevo_discount trevo_receipt_header trevo_security trevo_accounts trevo_branch_stock trevo_reports trevo_receipt trevo_pan trevo_books_access trevo_print trevo_stations; do
   printf "%-22s" $t
   $SITES -m trevo.trevo.api.test_$t trevo-e2e.localhost 2>&1 | grep -E "^Ran |^OK|^FAILED" | tr '\n' ' '; echo
 done
@@ -36,6 +36,10 @@ python3 e2e/money/money_fuzz.py 60 3 $E2E 2>&1 | tail -6
 python3 e2e/money/concurrency.py 8 6 $E2E 2>&1 | tail -12
 python3 e2e/security/attacks.py $E2E 2>&1 | grep -E "^HOLE|^HOLES"
 $SITES -m trevo.trevo.api.test_trevo_security trevo-e2e.localhost 2>&1 | grep -E "^Ran |^OK|^FAILED"
+echo "--- tax office (IRD): our own tests, then a send of FAKE bills to the IRD TEST server with both published test logins"
+$SITES -m trevo_compliance.api.test_cbms trevo-e2e.localhost 2>&1 | grep -E "^Ran |^OK|^FAILED"
+for login in A B; do docker exec -i -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/python -W ignore - $login < e2e/ird/ird_send.py 2>&1 | grep -E "^login|RESULT"; done
+docker exec -i -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/python -W ignore - "Right after payment" < e2e/ird/ird_day.py 2>&1 | grep -E "^Sales Invoice timing|RESULT"
 
 echo "=== MONKEY (random clicks, 90 s each)"
 for who in manager waiter cashier kitchen; do

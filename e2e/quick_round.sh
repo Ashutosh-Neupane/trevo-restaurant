@@ -39,6 +39,8 @@ PLAIN=$(grep -l "__main__" trevo/trevo/api/test_*.py | grep -v test_trevo_refund
 RUNNER=$( (grep -L "__main__" trevo/trevo/api/test_*.py; echo trevo/trevo/api/test_trevo_refunds.py) | grep -v test_support | sed 's#.*/##; s#\.py$##')
 echo "$PLAIN" | xargs -P 1 -n 1 -I{} sh e2e/_quick_module.sh {} $SITE | sort
 # Frappe's runner: after the plain ones (they warm the cache), one retry because a cold cache can fail a test that mocks metadata
+# the tax-office app has its own tests (a pretend IRD answers; nothing is sent)
+sh -c "docker exec -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/python -W ignore -m trevo_compliance.api.test_cbms $SITE 2>&1 | grep -E '^Ran |^OK|^FAILED' | tr '\\n' ' '" | sed 's/^/test_cbms (trevo_compliance)   /'
 for m in $RUNNER; do
   for try in 1 2; do
     res=$($BENCH "bench --site $SITE run-tests --lightmode --skip-before-tests --module trevo.trevo.api.$m 2>&1" | grep -E "^Ran |^OK|^FAILED" | tr '\n' ' ')

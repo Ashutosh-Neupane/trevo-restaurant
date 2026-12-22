@@ -23,6 +23,26 @@ class TestPan(unittest.TestCase):
 	def _set(self, company_pan, seller_pan):
 		frappe.db.set_value("Company", self.company, "tax_id", company_pan)
 		frappe.db.set_single_value("CBMS Setting", "seller_pan", seller_pan)
+		frappe.db.set_single_value("CBMS Setting", "environment", "Live")  # a Test setup is not a real PAN (tests below)
+
+	def test_the_ird_test_pan_is_never_the_company_pan(self):
+		self._set("", "999999999")
+		self.assertEqual(trevo_pan.company_pan(self.company), "")
+		self.assertEqual(trevo_pan.pan_source(self.company), "")
+		self.assertEqual(trevo_pan.compliance_pan(), "")
+
+	def test_a_test_environment_is_never_the_company_pan(self):
+		self._set("", "222222222")
+		frappe.db.set_single_value("CBMS Setting", "environment", "Test")
+		self.assertEqual(trevo_pan.company_pan(self.company), "")
+		self.assertEqual(trevo_pan.pan_source(self.company), "")
+
+	def test_saving_the_test_login_does_not_write_a_pan_on_the_company(self):
+		frappe.db.set_value("Company", self.company, "tax_id", "")
+		s = frappe.get_doc("CBMS Setting")
+		s.update({"environment": "Test", "seller_pan": "999999999"})
+		s.save()
+		self.assertFalse(frappe.db.get_value("Company", self.company, "tax_id"))
 
 	def test_the_company_pan_wins(self):
 		self._set("111111111", "222222222")

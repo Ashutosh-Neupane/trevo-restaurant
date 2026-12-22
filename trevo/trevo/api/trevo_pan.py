@@ -18,11 +18,19 @@ def _clean(value):
 	return (value or "").strip()
 
 
+IRD_TEST_PAN = "999999999"
+
+
 def compliance_pan():
-	"""The seller PAN from trevo_compliance, or "" when that app is not installed or it is empty."""
+	"""The seller PAN from trevo_compliance, or "" when that app is not installed, it is empty, or it is only a TEST setup.
+	The IRD's test PAN (999999999) and the Test environment are for trying the tax-office link: they must never become
+	the company's PAN on receipts and bills."""
 	if not frappe.db.exists("DocType", SETTING):
 		return ""
-	return _clean(frappe.db.get_single_value(SETTING, "seller_pan"))
+	pan = _clean(frappe.db.get_single_value(SETTING, "seller_pan"))
+	if pan == IRD_TEST_PAN or (frappe.db.get_single_value(SETTING, "environment") or "").strip() == "Test":
+		return ""
+	return pan
 
 
 def company_pan(company):

@@ -103,6 +103,28 @@ def _ird_line(g, pan):
 		return _line("ird", g, "Tax office (IRD)", "info", "Bills are not sent to the tax office automatically (CBMS auto-sync is off).", "/branch")
 	if seller != pan:
 		return _line("ird", g, "Tax office (IRD)", "todo", "Auto-sync is on but the seller PAN in CBMS Setting is not your PAN. Bills would be sent with the wrong PAN.", "/branch")
+	# the IRD wants every bill on its own: a till that merges bills at day close would send one total for the day
+	from trevo.trevo.api.trevo_invoicing import AFTER_PAYMENT, get_timing
+
+	merged = [p for p in frappe.get_all("POS Profile", filters={"disabled": 0}, pluck="name") if get_timing(p) != AFTER_PAYMENT]
+	if merged:
+		return _line("ird", g, "Tax office (IRD)", "todo", "Tax-office sending is on, but " + ", ".join(merged) + " merges bills at day close, so the tax office would get one total for the day instead of each bill. Set the till to create the Sales Invoice 'Right after payment'.", "/branch")
+	# the sending itself (trevo_compliance): settings that are unsafe, the test server, bills that could not be sent
+	try:
+		from trevo_compliance.api.cbms import get_status
+
+		st = get_status()
+	except Exception:
+		st = None
+	if st:
+		if st["problem"]:
+			return _line("ird", g, "Tax office (IRD)", "todo", st["problem"], "/branch")
+		if st["stuck"]:
+			return _line("ird", g, "Tax office (IRD)", "todo", f"{st['stuck']} bill(s) could not be sent to the tax office after several tries. Last error: {st['last_error']}", "/branch")
+		if st["environment"] == "Test":
+			return _line("ird", g, "Tax office (IRD)", "info", "Bills go to the IRD TEST server only, so none count with the tax office. Set the Environment to Live in CBMS Setting once the IRD has approved you.", "/branch")
+		if st["failed"]:
+			return _line("ird", g, "Tax office (IRD)", "info", f"{st['failed']} bill(s) are waiting to be sent to the tax office again. The system retries by itself.", "/branch")
 	return _line("ird", g, "Tax office (IRD)", "ok", "Each bill is sent to the tax office as it is made.", "/branch")
 
 

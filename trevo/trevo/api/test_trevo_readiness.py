@@ -62,7 +62,7 @@ class TestReadiness(unittest.TestCase):
 			self.skipTest("trevo_compliance is not installed")
 		company = frappe.db.get_value("Trevo Restaurant", {}, "company")
 		frappe.db.set_value("Company", company, "tax_id", "")
-		frappe.db.set_single_value("CBMS Setting", "seller_pan", "222222222")
+		frappe.db.set_single_value("CBMS Setting", {"seller_pan": "222222222", "environment": "Live"})
 		with patch("trevo.trevo.api.trevo_tax.get_tax_settings", return_value=self.VAT_ON):
 			line = self.lines()["pan"]
 		self.assertEqual(line["status"], "ok")
@@ -107,10 +107,62 @@ class TestReadiness(unittest.TestCase):
 			self.skipTest("trevo_compliance is not installed")
 		company = frappe.db.get_value("Trevo Restaurant", {}, "company")
 		frappe.db.set_value("Company", company, "tax_id", "123456789")
-		frappe.db.set_single_value("CBMS Setting", {"auto_sync_on_submit": 1, "seller_pan": "987654321"})
+		frappe.db.set_single_value("CBMS Setting", {"auto_sync_on_submit": 1, "seller_pan": "987654321", "environment": "Live"})
 		self.assertEqual(self.lines()["ird"]["status"], "todo")
 		frappe.db.set_single_value("CBMS Setting", "seller_pan", "123456789")
+		self.live_settings()
 		self.assertEqual(self.lines()["ird"]["status"], "ok")
+
+	def live_settings(self, **kw):
+		s = frappe.get_doc("CBMS Setting")
+		s.update({"environment": "Live", "base_url": "https://cbapi.ird.gov.np", "user_name": "myshop", "password": "x", "seller_pan": "123456789", "auto_sync_on_submit": 1, **kw})
+		s.save()
+
+	def ird_ready(self):
+		if not frappe.db.exists("DocType", "CBMS Setting"):
+			self.skipTest("trevo_compliance is not installed")
+		company = frappe.db.get_value("Trevo Restaurant", {}, "company")
+		frappe.db.set_value("Company", company, "tax_id", "123456789")
+
+	def test_a_till_that_merges_bills_at_day_close_is_a_todo_when_sending_is_on(self):
+		self.ird_ready()
+		self.live_settings()
+		profile = frappe.db.get_value("POS Profile", {"disabled": 0}, "name")
+		frappe.db.set_value("POS Profile", profile, "custom_sales_invoice_timing", "At day close")
+		line = self.lines()["ird"]
+		self.assertEqual(line["status"], "todo")
+		self.assertIn("each bill", line["detail"])
+		frappe.db.set_value("POS Profile", profile, "custom_sales_invoice_timing", "Right after payment")
+		for other in frappe.get_all("POS Profile", filters={"disabled": 0}, pluck="name"):
+			frappe.db.set_value("POS Profile", other, "custom_sales_invoice_timing", "Right after payment")
+		self.assertEqual(self.lines()["ird"]["status"], "ok")
+
+	def test_the_test_server_is_information_not_a_green_tick(self):
+		self.ird_ready()
+		self.live_settings(environment="Test", seller_pan="123456789")
+		line = self.lines()["ird"]
+		self.assertEqual(line["status"], "info")
+		self.assertIn("TEST server", line["detail"])
+
+	def test_the_ird_test_login_on_live_is_a_todo(self):
+		self.ird_ready()
+		self.live_settings(user_name="Test_CBMS")
+		line = self.lines()["ird"]
+		self.assertEqual(line["status"], "todo")
+		self.assertIn("test login", line["detail"])
+
+	def test_bills_stuck_unsent_are_a_todo(self):
+		self.ird_ready()
+		self.live_settings()
+		bill = frappe.db.get_value("Sales Invoice", {"docstatus": 1}, "name")
+		if not bill:
+			self.skipTest("no submitted Sales Invoice")
+		frappe.db.set_value("Sales Invoice", bill, {"custom_cbms_status": "Failed", "custom_cbms_error": "Error 104"})
+		for i in range(3):
+			frappe.get_doc({"doctype": "CBMS Logs", "reference_doctype": "Sales Invoice", "reference_name": bill, "status": "Failed", "action": "Invoice"}).insert(ignore_permissions=True)
+		line = self.lines()["ird"]
+		self.assertEqual(line["status"], "todo")
+		self.assertIn("could not be sent", line["detail"])
 
 	def test_sample_dishes_block_going_live(self):
 		self.assertEqual(self.lines()["sample"]["status"], "todo" if frappe.db.exists("Trevo Sample Record", {"ref_doctype": "Item"}) else "ok")

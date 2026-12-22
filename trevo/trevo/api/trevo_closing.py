@@ -18,7 +18,7 @@ from frappe.utils import cint, flt, get_datetime, now_datetime
 
 from erpnext.accounts.doctype.pos_closing_entry.pos_closing_entry import get_payments, get_taxes
 
-from trevo.trevo.api.trevo_invoicing import get_unposted_bills
+from trevo.trevo.api.trevo_invoicing import AFTER_PAYMENT, get_timing, get_unposted_bills, make_sales_invoice_now
 
 SUPERVISOR_ROLES = {"Trevo Manager", "Trevo Admin", "System Manager", "Accounts Manager"}
 # Orders still unpaid when the day is closed are cancelled with this reason (the closing's name goes in the
@@ -252,6 +252,7 @@ def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str)
 	"""Close the till. `counted` is {mode of payment: amount}; `bills` is the number of paid
 	bills the cashier saw, so a bill paid meanwhile is not closed unseen."""
 	counted = json.loads(counted) if isinstance(counted, str) else counted
+	_post_leftover_bills_one_by_one(pos_opening_entry)
 	_finish_stock(pos_opening_entry)
 	opening = _get_opening(pos_opening_entry, for_update=True)
 	if opening.docstatus != 1 or opening.status != "Open":
@@ -291,6 +292,19 @@ def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str)
 		frappe.delete_doc("POS Closing Entry", draft, ignore_permissions=True)
 
 	return get_closing_status(closing.name)
+
+
+def _post_leftover_bills_one_by_one(pos_opening_entry):
+	"""With "Right after payment", a bill whose background job has not run yet (busy server, worker restarting) would be
+	merged with the other leftovers into ONE Sales Invoice by the closing. The tax office wants every bill on its own, so
+	post each leftover as its own Sales Invoice first; the closing then finds nothing left to merge. A bill that cannot be
+	posted this way stays as it was and is merged by the closing, as before."""
+	profile = frappe.db.get_value("POS Opening Entry", pos_opening_entry, "pos_profile")
+	if not profile or get_timing(profile) != AFTER_PAYMENT:
+		return
+	for row in get_unposted_bills(profile):
+		make_sales_invoice_now(row.pos_invoice)
+		frappe.db.commit()  # each posted bill is a real Sales Invoice whatever happens to the rest of the closing
 
 
 def _sweep_unpaid_orders(opening, closing_name):
