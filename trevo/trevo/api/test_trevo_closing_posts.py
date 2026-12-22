@@ -82,6 +82,8 @@ class TestClosingPosts(unittest.TestCase):
 		made = self.invoices_of(names)
 		self.assertTrue(all(made), made)
 		self.assertEqual(len(set(made)), 3, "each bill needs its own Sales Invoice for the tax office")
+		# the recipe ingredients of every bill were taken before the bills were posted (posting first would skip them)
+		self.assertEqual([frappe.db.get_value("POS Invoice", n, "custom_recipe_stock_done") for n in names], [1, 1, 1])
 
 	def test_at_day_close_the_bills_are_merged_as_before(self):
 		frappe.db.set_value("POS Profile", self.profile.name, "custom_sales_invoice_timing", AT_DAY_CLOSE)

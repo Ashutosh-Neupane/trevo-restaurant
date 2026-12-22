@@ -252,8 +252,8 @@ def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str)
 	"""Close the till. `counted` is {mode of payment: amount}; `bills` is the number of paid
 	bills the cashier saw, so a bill paid meanwhile is not closed unseen."""
 	counted = json.loads(counted) if isinstance(counted, str) else counted
+	_finish_stock(pos_opening_entry)  # first: it only takes the ingredients of bills that are not posted yet
 	_post_leftover_bills_one_by_one(pos_opening_entry)
-	_finish_stock(pos_opening_entry)
 	opening = _get_opening(pos_opening_entry, for_update=True)
 	if opening.docstatus != 1 or opening.status != "Open":
 		frappe.throw(_("This session is already closed."))
