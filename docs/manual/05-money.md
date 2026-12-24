@@ -127,8 +127,23 @@ app. The screen polls Fonepay and says **Payment received** by itself. Then the 
 **Refunds.** Trevo cannot refund a Fonepay payment. If you cancel or refund a bill paid by Fonepay, Trevo warns you.
 Give the money back in the Fonepay merchant portal by hand.
 
-**Not ready until the bank agrees.** The code and 42 tests work against a pretend Fonepay. Fonepay is one merchant account for the whole site, so only the **owner** (or a manager of every branch) can save its settings; a manager of one branch is refused with a clear message. Real use needs the bank's
+**Not ready until the bank agrees.** The code and 49 tests work against a pretend Fonepay. Fonepay is one merchant account for the whole site, so only the **owner** (or a manager of every branch) can save its settings; a manager of one branch is refused with a clear message. Real use needs the bank's
 test access, then one small real payment (`docs/TREVO_FONEPAY_TESTING.md`, `docs/GO_LIVE_CHECKLIST.md` section G).
+
+## 5.8a Cancelling an unpaid order
+
+An unpaid order (nothing paid yet, so nothing in the books) is cancelled from the order screen (**⋯ → Cancel order**) or
+the Orders screen. A reason is required. Then:
+
+1. The kitchen gets a *Cancelled* ticket, the table is freed, and the order stays visible, with its reason and who did
+   it, in **Reports → IRD → Cancellation** and the cancelled-orders list.
+2. **Fonepay.** If a Fonepay QR was shown for the order, Fonepay is asked first. If the guest already paid, the cancel
+   is **refused**: take the payment to finish the bill, or refund it in the Fonepay merchant portal first. If Fonepay
+   cannot be reached while a QR is still on screen, the cancel waits ("try again in a moment"). An unpaid QR is closed.
+3. **Closing the day** cancels the orders left unpaid ("Day closed (…)"). It never waits for Fonepay, but if Fonepay
+   money was received for one of them, it is written to the **Error Log** as *Fonepay: money on an order cancelled at
+   day close*. Money that arrives later on a cancelled order is reported the same way (*money on a cancelled order*).
+4. A paid bill cannot be cancelled; it is refunded (5.8).
 
 ## 5.8 Refunds
 

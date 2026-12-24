@@ -61,7 +61,9 @@ Four notes that explain the table:
    rooms they are assigned to. People with an *elevated* role (the till's *Role Permitted For Captain Transfer*) or a
    *billing* role (*Role Allowed For Billing*) see all orders.
 3. **Cancel** needs the cancel right on the bill. Waiters do not have it by design: a cancelled order is money that
-   disappears, so a cashier or manager does it, and the reason is saved on the bill.
+   disappears, so a cashier or manager does it, and the reason (at most 140 characters) is saved on the bill. A
+   manager of several branches may cancel in each of them; nobody may cancel an order of a branch they do not work
+   in. The kitchen is told, the table is freed and the ingredients go back. See 5.8a for Fonepay.
 4. **Discount** is allowed only when the till has **Enable Discount** switched on *and* the person is a manager or
    cashier. The server also refuses anything above 100%.
 

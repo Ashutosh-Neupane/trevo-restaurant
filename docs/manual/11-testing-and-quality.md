@@ -8,7 +8,7 @@ throwaway copy. The copy is deleted afterwards. The scripts refuse to run tests 
 | Layer | What it proves | Where |
 |---|---|---|
 | **Type check and lint** | The screens compile; no raw HTML controls where a shared component exists; the main bundle is small | Run by the build (`yarn build`) |
-| **Python tests** | The server rules: money, stock, refunds, kitchen, guest ordering, offers | `trevo/trevo/api/test_*.py` (31 files, about 430 tests; the tax-office app has 25 more) |
+| **Python tests** | The server rules: money, stock, refunds, kitchen, guest ordering, offers | `trevo/trevo/api/test_*.py` (33 files, about 440 tests; the tax-office app has 25 more) |
 | **Browser tests** | The real screens, as real staff, end to end | `e2e/tests/*.spec.ts` (100 tests, Playwright; some test blocks run once per page or role) |
 | **Random-click tester** | Nothing crashes under odd input, per role | `e2e/monkey.mjs` |
 | **Real-world checklist** | Printer, phone, bank, a real day. Machines cannot do this. | `docs/GO_LIVE_CHECKLIST.md` |
