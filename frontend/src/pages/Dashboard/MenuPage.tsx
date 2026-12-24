@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useBranchContext } from '../../context/BranchContext';
+import { useBranchContext, useWorkingBranch } from '../../context/BranchContext';
 import { Plus } from 'lucide-react';
 import { Button, PageHeader, showToast } from '@trevo/ui';
 import { parseFrappeError } from '@trevo/core';
@@ -23,6 +23,8 @@ import {
 
 export const MenuPage: React.FC = () => {
   const { activeBranchId, isMultiBranch } = useBranchContext();
+  // recipes and food cost belong to one branch's stock: "all branches" uses the first, like the Stock page
+  const { branch: recipeBranch } = useWorkingBranch();
   const {
     menus, selectedMenu, setSelectedMenu, availableCourses, setAvailableCourses, items, loading, branchOptions, allItems,
     fetchMenus, fetchMenuItems, fetchCourses, fetchAllItems,
@@ -204,6 +206,7 @@ export const MenuPage: React.FC = () => {
       >
         <DishForm
           branch={activeBranchId}
+          recipeBranch={recipeBranch}
           newItem={newItem}
           setNewItem={setNewItem}
           editingItem={editingItem}
@@ -290,7 +293,7 @@ export const MenuPage: React.FC = () => {
 
       {recipeDish && (
         <RecipeEditor
-          branch={activeBranchId}
+          branch={recipeBranch}
           item={recipeDish.item}
           name={recipeDish.name}
           price={recipeDish.price}

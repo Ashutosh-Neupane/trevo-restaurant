@@ -12,6 +12,8 @@ import type { MenuItemRecord } from './MenuItemViews';
 
 interface DishFormProps {
   branch: string;
+  /** The one branch whose stock and food cost the recipe uses ("all branches" has no food cost). */
+  recipeBranch?: string;
   newItem: NewItemForm;
   setNewItem: React.Dispatch<React.SetStateAction<NewItemForm>>;
   editingItem: MenuItemRecord | null;
@@ -264,7 +266,7 @@ const DishMoreOptions: React.FC<{ newItem: NewItemForm; setNewItem: Setter; menu
 );
 
 /** The add / edit dish form: photo, name, price, course, variants, recipe and options. */
-export const DishForm: React.FC<DishFormProps> = ({ branch, newItem, setNewItem, editingItem, menus, availableCourses, creatingItemForRowIndex, photoInput, uploadingImage, onImageFileChange, variantRows, setVariantRows, variantsDirty, variantsLoading, recipeVersion, onEditRecipe, onAddCourse, onSubmit }) => (
+export const DishForm: React.FC<DishFormProps> = ({ branch, recipeBranch, newItem, setNewItem, editingItem, menus, availableCourses, creatingItemForRowIndex, photoInput, uploadingImage, onImageFileChange, variantRows, setVariantRows, variantsDirty, variantsLoading, recipeVersion, onEditRecipe, onAddCourse, onSubmit }) => (
   <form id="dish-form" onSubmit={onSubmit} className="space-y-6 text-sm">
     <div className="grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
       <DishPhotoField newItem={newItem} setNewItem={setNewItem} photoInput={photoInput} uploadingImage={uploadingImage} onImageFileChange={onImageFileChange} />
@@ -368,7 +370,7 @@ export const DishForm: React.FC<DishFormProps> = ({ branch, newItem, setNewItem,
 
 
     {editingItem ? (
-      <DishRecipes branch={branch} dish={editingItem.item} version={recipeVersion} onEdit={onEditRecipe} />
+      <DishRecipes branch={recipeBranch || branch} dish={editingItem.item} version={recipeVersion} onEdit={onEditRecipe} />
     ) : (
       creatingItemForRowIndex === null && <p className="text-sm text-gray-600">Save the dish first, then open it again to add its recipe.</p>
     )}
