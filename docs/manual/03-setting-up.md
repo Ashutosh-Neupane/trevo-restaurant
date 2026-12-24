@@ -75,6 +75,12 @@ first (new, update, or not imported with the reason) and saves nothing until you
 
 **Switch off a dish** without deleting it: set *On the menu* off. Dishes already on bills can never be deleted.
 
+**Dish photos.** A dish's picture is the *Image* of its Item. The POS shows it on the dish card and, on a tablet or
+computer, next to each line of the order; a dish without one gets a coloured tile with its first letter. Use square
+photos (600x600 is plenty). The 25 photos of the Nepal Street menu came from free photo sites and need their credit
+kept: `docs/PHOTO_CREDITS.md`. `e2e/photos/set_dish_photos.py` puts a folder of photos on the dishes (never replacing
+one a dish already has).
+
 *If you skip it:* an empty POS.
 
 ## Step 4. Stock and recipes (optional but needed for Profit)
