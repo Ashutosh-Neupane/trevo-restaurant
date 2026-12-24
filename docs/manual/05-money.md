@@ -127,7 +127,7 @@ app. The screen polls Fonepay and says **Payment received** by itself. Then the 
 **Refunds.** Trevo cannot refund a Fonepay payment. If you cancel or refund a bill paid by Fonepay, Trevo warns you.
 Give the money back in the Fonepay merchant portal by hand.
 
-**Not ready until the bank agrees.** The code and 41 tests work against a pretend Fonepay. Real use needs the bank's
+**Not ready until the bank agrees.** The code and 42 tests work against a pretend Fonepay. Fonepay is one merchant account for the whole site, so only the **owner** (or a manager of every branch) can save its settings; a manager of one branch is refused with a clear message. Real use needs the bank's
 test access, then one small real payment (`docs/TREVO_FONEPAY_TESTING.md`, `docs/GO_LIVE_CHECKLIST.md` section G).
 
 ## 5.8 Refunds

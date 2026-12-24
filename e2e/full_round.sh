@@ -36,10 +36,11 @@ python3 e2e/money/money_fuzz.py 60 3 $E2E 2>&1 | tail -6
 python3 e2e/money/concurrency.py 8 6 $E2E 2>&1 | tail -12
 python3 e2e/security/attacks.py $E2E 2>&1 | grep -E "^HOLE|^HOLES"
 $SITES -m trevo.trevo.api.test_trevo_security trevo-e2e.localhost 2>&1 | grep -E "^Ran |^OK|^FAILED"
-echo "--- tax office (IRD): our own tests, then a send of FAKE bills to the IRD TEST server with both published test logins"
+echo "--- tax office (IRD): our own tests (a pretend IRD answers; nothing is sent)"
 $SITES -m trevo_compliance.api.test_cbms trevo-e2e.localhost 2>&1 | grep -E "^Ran |^OK|^FAILED"
-for login in A B; do docker exec -i -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/python -W ignore - $login < e2e/ird/ird_send.py 2>&1 | grep -E "^login|RESULT"; done
-docker exec -i -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/python -W ignore - "Right after payment" < e2e/ird/ird_day.py 2>&1 | grep -E "^Sales Invoice timing|RESULT"
+# Sending to the IRD test server is NOT part of every round (the owner wants at most 1-2 test bills sent at a time).
+# Run it on purpose:  IRD_SEND=1 sh e2e/full_round.sh   (one bill, login A)
+if [ "$IRD_SEND" = 1 ]; then docker exec -i -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/python -W ignore - A 1 < e2e/ird/ird_send.py 2>&1 | grep -E "^login|RESULT"; fi
 
 echo "=== MONKEY (random clicks, 90 s each)"
 for who in manager waiter cashier kitchen; do

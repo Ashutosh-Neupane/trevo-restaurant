@@ -14,7 +14,7 @@ Trevo is **not** a program built from nothing. It is an *app* that sits on top o
 | **ERPNext** (16.55) | A full accounting and stock system built on Frappe | Bills (POS Invoice, Sales Invoice), customers, items, taxes, stock, accounts, sessions (POS Opening and Closing Entry) |
 | **Trevo** (3.0.0-beta.1) | This repository | Tables, kitchen tickets, the menu, the three screens, Fonepay, offers, QR ordering, readiness checks, the restaurant reports |
 | **HRMS** | Frappe's HR app | Employees (used by the employee reports) |
-| **trevo_compliance** | A separate app on the same server | The tax office (IRD / CBMS) sending layer. It is installed but switched off until tested with the tax office. |
+| **trevo_compliance** | A separate app on the same server | The tax office (IRD / CBMS) sending layer. It was tested against the IRD's test server and is switched off on the real site until the IRD approves your own login. |
 
 The most important idea: **every bill in Trevo is a real ERPNext bill.** Nothing is kept in a private side-table.
 So the accountant opens ERPNext and finds normal Sales Invoices, stock entries, payment entries and ledgers.

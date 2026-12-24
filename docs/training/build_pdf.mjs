@@ -110,7 +110,7 @@ const chapters = [
     ${tip('A small cafe can leave the stock check off. A big hotel kitchen should turn it on.')}`],
 
   ['5. Open the day', `
-    <p>Before the first order, the manager opens a <b>POS session</b>. It counts the cash in the drawer at the start.</p>
+    <p>Before the first order, the cashier (or a manager) opens a <b>POS session</b>. It counts the cash in the drawer at the start.</p>
     ${fig('open-session', 'POS → Open POS Session.')}
     ${fig('open-session-cash', 'Type the cash in the drawer (or leave zero) and confirm.')}
     ${tip('If yesterday’s session is still open, Trevo shows <b>Close old session</b> first. A manager closes it, then opens the new day.')}`],
@@ -142,7 +142,7 @@ const chapters = [
 
   ['9. Fonepay: paying by QR', `
     <p>Guests can pay by scanning a Fonepay QR with their banking app. Trevo shows the QR, asks Fonepay if it was paid, and marks the bill paid <b>only when Fonepay says yes</b>. Nobody can type "paid" by hand.</p>
-    <p><b>Set up once (manager).</b> Open <b>Settings → Payments</b>, switch Fonepay on, and type the merchant code, API username, password and secret key you got from your bank. The password and secret key are saved safely and never shown again. While you are still testing, switch <b>Test mode</b> on and type the test address your bank gave you.</p>
+    <p><b>Set up once (owner).</b> One Fonepay account serves every branch, so the owner (or a manager of every branch) sets it up. Open <b>Settings → Payments</b>, switch Fonepay on, and type the merchant code, API username, password and secret key you got from your bank. The password and secret key are saved safely and never shown again. While you are still testing, switch <b>Test mode</b> on and type the test address your bank gave you.</p>
     ${fig('fonepay-settings', 'Settings → Payments. (Example words here, not real keys.)')}
     <p><b>Taking a payment (cashier).</b></p>
     ${steps(['Open the table and tap <b>Payment</b>.', 'Type the amount that is paid by Fonepay in the <b>Fonepay</b> row. The rest can be cash.', 'Tap <b>Show Fonepay QR</b>. The guest scans it.', 'Wait. The screen says <b>Payment received</b> by itself, then the bill is closed.'])}

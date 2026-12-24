@@ -52,7 +52,7 @@ a {{ color:#047857; }}
 <div class="cover"><h1>Trevo Restaurant</h1><p><b>The manual</b></p>
 <p>How it works, what has been done, and what can be done next.</p>
 <p>Trevo 3.0.0-beta.1 on Frappe 16 and ERPNext 16</p><p>{today} &middot; version {rev}</p></div>
-<div class="toc"><h1 style="border:0">Contents</h1><ol>{''.join(toc)}</ol>
+<div class="toc"><h1 style="border:0">Contents</h1><ul style="list-style:none;padding-left:0">{''.join(toc)}</ul>
 <p>Pictures of every screen are in the separate training PDF (<code>docs/training/Trevo-Training.pdf</code>).</p></div>
 {''.join(body)}
 </body></html>"""

@@ -32,6 +32,8 @@ docker exec -w /home/frappe/frappe-bench -e DBR="$DBR" $C bash -lc 'F=$(ls -t '$
 $BENCH "bench --site $SITE migrate --skip-search-index" >/dev/null 2>&1
 $BENCH "bench --site $SITE set-config allow_tests true" >/dev/null 2>&1
 $BENCH "bench --site $SITE clear-cache" >/dev/null 2>&1
+# the snapshot carries the staff passwords of the day it was made: set the test logins again so creds.json matches
+docker exec -i -w /home/frappe/frappe-bench/sites $C ../env/bin/python -W ignore - < e2e/setup_copy.py > e2e/creds.json 2>/dev/null
 
 echo "=== PYTHON TESTS (one after another: they share one database, so running them side by side gives false failures)"
 # files with their own __main__ run as plain Python (4 at a time); the others need Frappe's test runner (one by one)

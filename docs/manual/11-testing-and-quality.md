@@ -8,8 +8,8 @@ throwaway copy. The copy is deleted afterwards. The scripts refuse to run tests 
 | Layer | What it proves | Where |
 |---|---|---|
 | **Type check and lint** | The screens compile; no raw HTML controls where a shared component exists; the main bundle is small | Run by the build (`yarn build`) |
-| **Python tests** | The server rules: money, stock, refunds, kitchen, guest ordering, offers | `trevo/trevo/api/test_*.py` (16 modules, about 270 tests) |
-| **Browser tests** | The real screens, as real staff, end to end | `e2e/tests/*.spec.ts` (84 tests, Playwright) |
+| **Python tests** | The server rules: money, stock, refunds, kitchen, guest ordering, offers | `trevo/trevo/api/test_*.py` (31 files, about 430 tests; the tax-office app has 25 more) |
+| **Browser tests** | The real screens, as real staff, end to end | `e2e/tests/*.spec.ts` (100 tests, Playwright; some test blocks run once per page or role) |
 | **Random-click tester** | Nothing crashes under odd input, per role | `e2e/monkey.mjs` |
 | **Real-world checklist** | Printer, phone, bank, a real day. Machines cannot do this. | `docs/GO_LIVE_CHECKLIST.md` |
 
@@ -138,7 +138,6 @@ Run on the throwaway copy only (each script refuses the real site). All are part
 | `security/authz_matrix.py` | Calls every server endpoint as guest, cashier, waiter, manager and owner. | Printed matrix, reviewed by hand. |
 | `security/guest_http.py` | Over HTTP with no login, every endpoint that is not marked for guests. | All answer 403 (208 of 229 endpoints; the 21 guest ones are the QR ordering, public menu and site name). |
 | `security/attacks.py` | A cashier asking for other people's data or for more rights, SQL in list fields and sorting, forged QR sessions, repeated wrong passwords, response headers, files that must not be public. | 0 HOLE lines. Accepted and printed as INFO: a cashier can read role names and the company name and PAN (printed on every receipt). |
-
 | `money/screen_timing.py` | Times 41 manager screens (reports, P&L, IRD registers, dashboard) for 1 day / 1 month / 1 year on the demo copy (`sh e2e/make_demo.sh`, a year of bills). | Nothing over 2 s. Last result on 4,360 bills: slowest is the IRD sales register for a whole year (892 KB, 0.4 s); everything else under 0.2 s. |
 
 Measured 21 Dec 2026: 8 cashiers selling and paying at once, 48 bills in 8 s, no repeated numbers; one order or payment takes about 0.15 s alone.

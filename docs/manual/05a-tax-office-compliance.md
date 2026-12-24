@@ -1,7 +1,7 @@
 # 5a. The tax office app (trevo_compliance) and how it joins Trevo
 
 `trevo_compliance` is a **separate app**, not part of the Trevo repository. It does the Nepal tax-office (IRD / CBMS)
-side. Trevo works without it. Today it is installed on the real site but **switched off, and nothing has ever been sent**.
+side. Trevo works without it. On the real site it is installed and **switched off**. It was tested against the IRD's **test** server on 22 Dec 2026 with fake bills (5a.3); only your own IRD login and the IRD's approval are missing.
 
 | | |
 |---|---|

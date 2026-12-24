@@ -37,6 +37,7 @@ await step('fonepay-settings', async () => {
   await p.locator('#fp-test-url').fill('https://test-address-from-your-bank.example/api');
   await p.getByRole('button', { name: 'Save', exact: true }).click(); await settle(1500);
   await p.reload(); await p.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(2000);
+  await p.locator('#fp-merchant').scrollIntoViewIfNeeded().catch(() => {}); await p.waitForTimeout(500); // show the Fonepay form, not only the list of ways to pay
   await p.screenshot({ path: path.join(OUT, 'fonepay-settings.png') });
   await octx.close();
 });

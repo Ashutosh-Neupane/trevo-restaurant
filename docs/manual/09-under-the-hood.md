@@ -28,7 +28,7 @@ trevo_rename/                   <- one git repository (the Frappe app "trevo" li
 |   |-- hooks.py                <- registers everything below with Frappe
 |   |-- trevo_pos/api.py        <- main POS API: menus, rooms, payment modes, sessions, checklist, merge bills
 |   |-- trevo/
-|   |   |-- doctype/            <- the DocTypes (JSON + Python), 54 folders
+|   |   |-- doctype/            <- the DocTypes (JSON + Python), 53 folders
 |   |   |-- api/                <- one module per feature (see 9.5)
 |   |   |-- hooks/              <- handlers for events on ERPNext documents (bill, session, item...)
 |   |   |-- report_api/         <- the report queries (sales, customers, employees, IRD...)
