@@ -1894,6 +1894,8 @@ def cancel_order(invoice_id, reason):
     reason = reason.strip() if isinstance(reason, str) else ""
     if not reason:
         frappe.throw(_("Type why the order is cancelled."))
+    if len(reason) > 140:
+        frappe.throw(_("The reason must be 140 characters or less."))
 
     # Lock the order first: a payment at the same moment waits, then sees it cancelled (and the other way round).
     state = frappe.db.get_value("POS Invoice", invoice_id, "docstatus", for_update=True)
@@ -1914,23 +1916,36 @@ def cancel_order(invoice_id, reason):
             frappe.PermissionError,
         )
 
-    # Branch scoping: the invoice must belong to the session user's branch
-    # (mirrors the getBranch() pattern used across the Trevo APIs).
-    if frappe.session.user != "Administrator":
-        user_branch = getBranch()
-        if pos_invoice.branch != user_branch:
-            frappe.throw(
-                _("You are not allowed to cancel an invoice from another branch."),
-                frappe.PermissionError,
-            )
+    # Branch scoping: the order must belong to one of the user's branches. (getBranch() alone named
+    # only the first branch of a manager of several, who was then refused on the others.)
+    if frappe.session.user != "Administrator" and pos_invoice.branch not in _my_branches():
+        frappe.throw(
+            _("You are not allowed to cancel an invoice from another branch."),
+            frappe.PermissionError,
+        )
 
     _cancel_unpaid_order(pos_invoice, reason, tell_kitchen=True)
 
 
-def _cancel_unpaid_order(pos_invoice, reason, tell_kitchen):
+def _my_branches():
+    """Every branch the user works in: their Trevo User rows, else the one getBranch() gives."""
+    rows = set(
+        frappe.db.sql_list(
+            "select b.branch from `tabTrevo User` a join `tabBranch` b on a.parent = b.name where a.user = %s",
+            frappe.session.user,
+        )
+    )
+    return rows or {getBranch()}
+
+
+def _cancel_unpaid_order(pos_invoice, reason, tell_kitchen, day_close=False):
     """Mark an unpaid order cancelled (reason kept for the cancelled-orders report) and free its tables.
-    The caller has already checked who may do this."""
+    The caller has already checked who may do this. Fonepay money already taken for it stops a staff
+    cancel; the day-close sweep is never stopped but reports it (see check_before_cancel)."""
+    from trevo.trevo.api.trevo_fonepay import check_before_cancel
+
     invoice_id = pos_invoice.name
+    check_before_cancel(pos_invoice, strict=not day_close)
 
     # Free the whole merge cluster, unless another unpaid bill is still on it.
     release_tables_if_settled(pos_invoice.restaurant_table, ignore={invoice_id})
@@ -1990,7 +2005,7 @@ def clear_table(table, reason=None):
     table_doc = frappe.db.get_value("Trevo Table", table, ["name", "branch", "occupied"], as_dict=True, for_update=True)
     if not table_doc:
         frappe.throw(_("This table no longer exists."))
-    if frappe.session.user != "Administrator" and table_doc.branch != getBranch():
+    if frappe.session.user != "Administrator" and table_doc.branch not in _my_branches():
         frappe.throw(_("You are not allowed to clear a table of another branch."), frappe.PermissionError)
 
     tables = _get_table_group(table)
@@ -2022,7 +2037,7 @@ def clear_table(table, reason=None):
         )
 
     for order in orders:
-        if frappe.session.user != "Administrator" and order.branch != getBranch():
+        if frappe.session.user != "Administrator" and order.branch not in _my_branches():
             frappe.throw(_("You are not allowed to clear an order of another branch."), frappe.PermissionError)
     for order in orders:
         _cancel_unpaid_order(order, reason, tell_kitchen=order.name in sent)

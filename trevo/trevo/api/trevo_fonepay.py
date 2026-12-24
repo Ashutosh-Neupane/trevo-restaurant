@@ -516,6 +516,59 @@ def on_cancel_pos_invoice(doc, method=None):
 		)
 
 
+def check_before_cancel(doc, strict=True):
+	"""An unpaid order is about to be cancelled: money Fonepay took for it must not vanish.
+
+	strict (staff cancel or clear a table): Fonepay is asked about the order's open QRs; money already
+	received stops the cancel (finish the bill, or refund in the Fonepay merchant portal), and so does a QR
+	the guest can still scan when Fonepay cannot be reached. Not strict (the day-close sweep): nothing is
+	asked and nothing stops the day close, but received money is written to the Error Log for the manager.
+	Either way, QRs that were still open are closed; the recheck job still catches money paid on them later."""
+	group = _group_of(doc)
+	if not frappe.db.exists(PAYMENT, {"pos_invoice": ["in", group]}):
+		return
+	if strict:
+		live_unchecked = False
+		for row in _unresolved(group):
+			try:
+				_confirm(row.name, fresh=True, commit=False)
+			except FonepayError:
+				if row.status == "Pending" and row.expires_on and get_datetime(row.expires_on) > now_datetime():
+					live_unchecked = True
+		paid = _paid_total(group)
+		if paid > 0.005:
+			frappe.throw(
+				_("Fonepay has already received {0} for {1}. Take the payment to finish the bill, or refund it in the Fonepay merchant portal before cancelling.").format(
+					frappe.format_value(paid, {"fieldtype": "Currency"}), doc.name
+				),
+				title=_("Fonepay money received"),
+			)
+		if live_unchecked:
+			frappe.throw(
+				_("A Fonepay QR of {0} is still open and Trevo could not reach Fonepay to check whether the guest paid. Try again in a moment.").format(doc.name),
+				title=_("Fonepay not reachable"),
+			)
+	else:
+		paid = _paid_total(group)
+		if paid > 0.005:
+			frappe.log_error(
+				title="Fonepay: money on an order cancelled at day close",
+				message=f"{doc.name} was cancelled when the day was closed, but Fonepay received {paid} for it. Refund it in the Fonepay merchant portal, or reopen the order and take the payment.",
+			)
+	for prn in frappe.get_all(PAYMENT, filters={"status": "Pending", "pos_invoice": ["in", group]}, pluck="name"):
+		frappe.db.set_value(PAYMENT, prn, "status", "Cancelled")
+
+
+def _warn_money_on_cancelled_order(prn):
+	"""Money arrived on a QR whose order was cancelled meanwhile: nobody will finish that bill, so say so."""
+	pay = frappe.db.get_value(PAYMENT, prn, ["status", "pos_invoice", "amount", "trace_id"], as_dict=True)
+	if pay and pay.status == "Paid" and frappe.db.get_value("POS Invoice", pay.pos_invoice, "docstatus") == 2:
+		frappe.log_error(
+			title="Fonepay: money on a cancelled order",
+			message=f"Fonepay received {pay.amount} (trace {pay.trace_id or prn}) for {pay.pos_invoice}, which is cancelled. Refund it in the Fonepay merchant portal.",
+		)
+
+
 def recheck_unfinished():
 	"""Every 10 minutes: QRs that ran out (or were cancelled) are asked about once more, a minute
 	after their time is up, because the guest could scan them until then. Late money is recorded;
@@ -550,6 +603,7 @@ def recheck_unfinished():
 			continue
 		if frappe.db.get_value(PAYMENT, row.name, "status") == "Pending":
 			frappe.db.set_value(PAYMENT, row.name, "status", "Expired")
+		_warn_money_on_cancelled_order(row.name)
 		frappe.db.commit()
 
 

@@ -339,6 +339,59 @@ class TestTrevoFonepay(unittest.TestCase):
 			tf.on_cancel_pos_invoice(self._bill(50))
 		self.assertEqual(msg.call_count, 0)
 
+	# ------------------------------------------------- cancelling an unpaid order
+
+	def _doc(self, bill=None):
+		return frappe.get_doc("POS Invoice", (bill or self.bill).name)
+
+	def test_cancelling_an_order_the_guest_paid_by_qr_is_refused(self):
+		qr = self._qr(100)
+		self.fp.paid.add(qr["prn"])  # paid at Fonepay, the cashier has not finished the bill yet
+		with self.assertRaisesRegex(frappe.ValidationError, "already received"):
+			tf.check_before_cancel(self._doc())
+		self.assertEqual(self._status(qr["prn"]), "Paid")
+
+	def test_cancelling_an_order_with_an_unpaid_qr_closes_the_qr(self):
+		qr = self._qr(100)
+		tf.check_before_cancel(self._doc())
+		self.assertEqual(self._status(qr["prn"]), "Cancelled")
+		self.assertEqual(self.fp.count("thirdPartyDynamicQrGetStatus"), 1)
+
+	def test_cancelling_an_order_without_qr_asks_fonepay_nothing(self):
+		tf.check_before_cancel(self._doc())
+		self.assertEqual(self.fp.calls, [])
+
+	def test_fonepay_down_and_a_qr_still_on_screen_stops_the_cancel(self):
+		self._qr(100)
+		self.fp.down = True
+		with self.assertRaisesRegex(frappe.ValidationError, "could not reach Fonepay"):
+			tf.check_before_cancel(self._doc())
+
+	def test_fonepay_down_and_the_qr_ran_out_lets_the_cancel_go_on(self):
+		qr = self._qr(100)
+		frappe.db.set_value(PAYMENT, qr["prn"], "expires_on", add_to_date(now_datetime(), minutes=-3))
+		self.fp.down = True
+		tf.check_before_cancel(self._doc())  # the 10 minute job still asks about it later
+
+	def test_day_close_never_stops_but_reports_money_taken(self):
+		qr = self._qr(100)
+		frappe.db.set_value(PAYMENT, qr["prn"], {"status": "Paid", "amount": 100})
+		with patch.object(frappe, "log_error") as log:
+			tf.check_before_cancel(self._doc(), strict=False)
+		self.assertEqual(self.fp.calls[-1][0], "thirdPartyDynamicQrDownload")  # Fonepay was not asked
+		self.assertIn("day close", log.call_args.kwargs["title"])
+
+	def test_money_arriving_on_a_cancelled_order_is_reported(self):
+		qr = self._qr(100)
+		tf.check_before_cancel(self._doc())
+		frappe.db.set_value("POS Invoice", self.bill.name, "docstatus", 2)
+		frappe.db.set_value(PAYMENT, qr["prn"], {"expires_on": add_to_date(now_datetime(), minutes=-5), "last_checked_at": add_to_date(now_datetime(), minutes=-8)})
+		self.fp.paid.add(qr["prn"])
+		with patch.object(frappe, "log_error") as log:
+			tf.recheck_unfinished()
+		self.assertEqual(self._status(qr["prn"]), "Paid")
+		self.assertTrue(any("cancelled order" in c.kwargs.get("title", "") for c in log.call_args_list))
+
 	# -------------------------------------------------------- the 10 minute job
 
 	def test_job_records_late_payments_expires_the_rest_and_asks_each_qr_once(self):

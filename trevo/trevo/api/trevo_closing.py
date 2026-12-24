@@ -323,7 +323,7 @@ def _sweep_unpaid_orders(opening, closing_name):
 			"Trevo KOT",
 			{"invoice": name, "docstatus": 1, "type": ["in", ["New Order", "Order Modified"]], "order_status": ["!=", "Served"]},
 		)
-		_cancel_unpaid_order(frappe.get_doc("POS Invoice", name), reason, tell_kitchen=bool(cooking))
+		_cancel_unpaid_order(frappe.get_doc("POS Invoice", name), reason, tell_kitchen=bool(cooking), day_close=True)
 
 	branch = frappe.db.get_value("POS Profile", opening.pos_profile, "branch")
 	if branch:
