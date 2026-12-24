@@ -20,7 +20,8 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { usePOSStore, type OrderItem } from '../store/pos-store';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, cn } from '@trevo/ui';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, cn, ItemThumb } from '@trevo/ui';
+import { shortTable } from '../kitchen/kitchenUtils';
 import { formatCurrency, parseFrappeError, flt, derivePOSCapabilities } from '@trevo/core';
 import { CustomerSelect } from './CustomerSelect';
 import ProductDialog from './ProductDialog';
@@ -78,6 +79,7 @@ const OrderPanel = () => {
     noOfPax,
     setNoOfPax,
     lastModifiedTime,
+    categories,
   } = usePOSStore();
   const user = useRootStore((state: RootState) => state.user);
   const isDesktop = useIsDesktop();
@@ -439,9 +441,11 @@ const OrderPanel = () => {
   const isInteractionDisabled = isOrderInteractionDisabled() || isSubmitting || !canModify;
 
   const qtyButton = 'h-8 w-8 rounded-full p-0 max-lg:h-10 max-lg:w-10';
+  // Fits inside the 44/40px pax box, the same height as the customer box beside it.
+  const paxButton = 'h-9 w-9 rounded-md p-0 lg:h-8 lg:w-8';
 
   const header = (
-    <div className={cn('flex-shrink-0 space-y-2.5 border-b border-gray-200 px-3 py-3', !isDesktop && 'border-b-0')}>
+    <div className={cn('flex-shrink-0 space-y-2 border-b border-gray-200 px-3 py-3', !isDesktop && 'border-b-0')}>
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <OrderTabs disabled={isInteractionDisabled} />
@@ -459,17 +463,16 @@ const OrderPanel = () => {
           </Button>
         )}
       </div>
-      <OrderTypeSelect disabled={isInteractionDisabled} />
-      <div className="flex items-center gap-2">
+      <OrderTypeSelect disabled={isInteractionDisabled}>
         <div className="min-w-0 flex-1"><CustomerSelect disabled={isInteractionDisabled} /></div>
-        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-white ps-2.5 pe-1 py-0.5" role="group" aria-label={t('cart.pax')}>
-          <span className="me-0.5 text-sm font-medium text-gray-700">{t('cart.pax')}</span>
+        <div className="flex h-11 shrink-0 items-center gap-0.5 rounded-lg border border-gray-200 bg-white pe-1 ps-2.5 shadow-sm lg:h-10" role="group" aria-label={t('cart.pax')}>
+          <span className="text-sm font-medium text-gray-600">{t('cart.pax')}</span>
           <Button
             onClick={() => setNoOfPax(Math.max(MIN_PAX, noOfPax - 1))}
             variant="ghost"
             size="icon"
             aria-label="Fewer guests"
-            className={qtyButton}
+            className={paxButton}
             disabled={isInteractionDisabled || noOfPax <= MIN_PAX}
           >
             <Minus className="h-4 w-4" />
@@ -480,13 +483,13 @@ const OrderPanel = () => {
             variant="ghost"
             size="icon"
             aria-label="More guests"
-            className={qtyButton}
+            className={paxButton}
             disabled={isInteractionDisabled || noOfPax >= MAX_PAX}
           >
             <Plus className="h-4 w-4" />
           </Button>
         </div>
-      </div>
+      </OrderTypeSelect>
       {!canView && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           This order belongs to another captain. You can't view or change it.
@@ -500,6 +503,7 @@ const OrderPanel = () => {
     </div>
   );
 
+  const iconByCourse = new Map(categories.map((c) => [c.name, c.icon]));
   const lines = activeOrders.map((item) => {
     const sent = sentLineFor(item);
     // Sent items go down only with reduce_items; they can always go up (a new round).
@@ -534,6 +538,15 @@ const OrderPanel = () => {
         key={item.uniqueId}
         className={cn('flex items-center gap-2 py-2 pe-2 ps-3', isInteractionDisabled && 'opacity-50')}
       >
+        {/* Small dish picture (same source and placeholder as the menu tile). Phones skip it to keep the line roomy. */}
+        <div className="hidden h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-gray-100 sm:block">
+          <ItemThumb
+            src={item.image}
+            courseName={item.course}
+            courseIcon={iconByCourse.get(item.course)}
+            iconClassName="h-5 w-5"
+          />
+        </div>
         {sent ? (
           <div className="min-w-0 flex-1">{info}</div>
         ) : (
@@ -808,7 +821,7 @@ const OrderPanel = () => {
 
   if (isDesktop) {
     return (
-      <div className="flex h-full w-[22rem] shrink-0 flex-col border-s border-gray-200 bg-white xl:w-96">
+      <div className="flex h-full w-[clamp(22rem,30vw,36rem)] shrink-0 flex-col border-s border-gray-200 bg-white">
         {connection === 'offline' && <OfflineNote />}
         {body}
         {dialogs}
@@ -816,7 +829,8 @@ const OrderPanel = () => {
     );
   }
 
-  const where = selectedTable ? `Table ${selectedTable}` : null;
+  // The branch name in front of every table ("Nepal Street T1") is left out here: it wastes the narrow bar.
+  const where = selectedTable ? `Table ${shortTable(selectedTable, posProfile?.branch)}` : null;
   return (
     <>
       <div className="shrink-0 border-t border-gray-200 bg-white px-3 py-2">

@@ -51,6 +51,7 @@ const CancelOrderSheet = ({ invoice, label, onClose, onCancelled }: CancelOrderS
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (required)"
         aria-label="Cancellation reason"
+        maxLength={140}
         rows={3}
       />
       <div className="mt-3 grid grid-cols-2 gap-2">

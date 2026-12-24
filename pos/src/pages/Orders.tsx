@@ -660,24 +660,28 @@ export default function Orders() {
                 <DialogHeader>
                   <DialogTitle>{t('order.cancel_order')}</DialogTitle>
                   <DialogDescription>
-                    {t('errors.enter_cancel_reason')}
+                    {t('order.cancel_effect')}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="px-6 mb-3">
                 <Textarea
-                  placeholder={t('order.enter_cancel_reason')}
+                  placeholder={t('order.cancel_reason_placeholder')}
+                  aria-label="Cancellation reason"
                   value={cancelReason}
                   onChange={e => setCancelReason(e.target.value)}
                   disabled={cancelLoading}
+                  maxLength={140}
+                  rows={3}
                   autoFocus
                 />
+                <p className="mt-1 text-right text-caption text-gray-400">{cancelReason.length}/140</p>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setCancelDialogOpen(false)} disabled={cancelLoading}>
-                    {t('common.cancel')}
+                    {t('order.keep_order')}
                   </Button>
-                  <Button variant="danger" onClick={handleCancelOrder} disabled={cancelLoading}>
-                    {cancelLoading ? t('common.cancelling') : t('common.confirm_cancel')}
+                  <Button variant="danger" onClick={handleCancelOrder} disabled={cancelLoading || !cancelReason.trim()}>
+                    {cancelLoading ? t('common.cancelling') : t('order.cancel_order')}
                   </Button>
                 </DialogFooter>
               </DialogContent>

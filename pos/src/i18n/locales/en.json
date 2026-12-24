@@ -47,6 +47,7 @@
     "note_extras": "Note / extras",
     "double_click_hint": "Click a dish to add it. Use \"Note / extras\" on a line for notes.",
     "clear_cart": "Clear cart",
+    "no_aggregators": "No delivery apps set up yet",
     "total": "Total",
     "add_new_order": "Send to kitchen",
     "place_order": "Place order",
@@ -72,7 +73,10 @@
     "enter_cancel_reason": "Enter cancel reason",
     "print": "Print",
     "payment": "Payment",
-    "order_actions": "Order actions"
+    "order_actions": "Order actions",
+    "cancel_effect": "The kitchen is told and the table is released. A paid bill is refunded instead. This cannot be undone.",
+    "cancel_reason_placeholder": "Reason (required), e.g. guest left",
+    "keep_order": "Keep order"
   },
   "refund": {
     "title": "Return / refund",

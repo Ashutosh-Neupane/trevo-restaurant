@@ -6,7 +6,7 @@ const FADE = "2rem"
 /**
  * Horizontal scroll hint: returns a ref plus a mask style that softly fades the
  * edge(s) that still have more content, so a row never looks cut off by accident.
- * Also scrolls the active item (data-state="active" | aria-selected | aria-pressed=true) into view.
+ * Also scrolls the active item (data-state="active" | "on" | aria-selected | aria-pressed=true) into view.
  */
 export function useScrollFade<T extends HTMLElement>(external?: React.Ref<T>) {
   const ref = React.useRef<T | null>(null)
@@ -36,7 +36,7 @@ export function useScrollFade<T extends HTMLElement>(external?: React.Ref<T>) {
       })
     }
     const reveal = () => {
-      const active = el.querySelector<HTMLElement>('[data-state="active"],[aria-selected="true"],[aria-pressed="true"]')
+      const active = el.querySelector<HTMLElement>('[data-state="active"],[data-state="on"],[aria-selected="true"],[aria-pressed="true"]')
       if (!active || el.scrollWidth <= el.clientWidth) return
       const left = active.offsetLeft - el.offsetLeft
       const right = left + active.offsetWidth

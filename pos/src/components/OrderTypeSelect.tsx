@@ -1,20 +1,27 @@
 import { useState } from 'react';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
-import { Button, SegmentedControl } from '@trevo/ui';
+import { Button, cn, SegmentedControl } from '@trevo/ui';
 import PaxPromptSheet from './PaxPromptSheet';
 import TableSelectionDialog from './TableSelectionDialog';
 import { DEFAULT_ORDER_TYPE, DINE_IN, ORDER_TYPES , type OrderType} from '../data/order-types';
 import { HandPlatter } from 'lucide-react';
 import { isUserRestrictedFromTableOrders } from '@trevo/core';
 import { formatMergedTableLabel } from '../lib/table-utils';
+import { shortTable } from '../kitchen/kitchenUtils';
 import { t } from '../i18n';
+
+/** A sideways-sliding row that shows a thin scrollbar where there is a mouse (touch screens swipe). */
+export const SLIDE_ROW =
+  '[@media(hover:hover)_and_(pointer:fine)]:[scrollbar-width:thin] [@media(hover:hover)_and_(pointer:fine)]:[&::-webkit-scrollbar]:block';
 
 interface OrderTypeSelectProps {
   disabled?: boolean;
+  /** The rest of the details row (customer, pax): shown beside the table chip, all one height. */
+  children?: React.ReactNode;
 }
 
-const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
+const OrderTypeSelect = ({ disabled, children }: OrderTypeSelectProps) => {
   const { selectedOrderType, setSelectedOrderType, setNoOfPax, selectedTable, tableOrder, posProfile, isUpdatingOrder } = usePOSStore();
   const { user } = useRootStore();
   const [showTableDialog, setShowTableDialog] = useState(false);
@@ -56,6 +63,8 @@ const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
           tableOrder.message.custom_merged_tables
         )
       : selectedTable;
+  // "Nepal Street T1 + Nepal Street T2" shows as "T1 + T2": the branch name in front is the same on every table.
+  const tableShortLabel = tableDisplayLabel ? shortTable(tableDisplayLabel, posProfile?.branch) : tableDisplayLabel;
 
   const options = ORDER_TYPES.map(({ value, icon: Icon }) => {
     let isUpdatingDisabled = isUpdatingOrder;
@@ -74,28 +83,33 @@ const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
   });
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
+      {/* One line. When the five types do not fit, the row slides: swipe on a phone, a thin scrollbar on desktop. */}
       <SegmentedControl
         aria-label="Order type"
         value={selectedOrderType}
         onValueChange={handleOrderTypeSelect}
         options={options}
-        size="md"
-        // Five types never fit one row in the order panel: 3 tiles on top, 2 below, icon over the full name.
-        className="flex w-full flex-wrap overflow-visible"
-        itemClassName="h-14 grow basis-[calc(33.333%-0.25rem)] flex-col gap-0.5 px-1.5 text-sm leading-tight md:h-14 [@media(pointer:coarse)]:h-14"
+        size="sm"
+        className={cn('flex w-full', SLIDE_ROW)}
+        itemClassName="flex-1 gap-1 px-2.5"
       />
 
-      {selectedOrderType === DINE_IN && selectedTable && (
-        <Button variant="outline" size="sm"
-          type="button"
-          onClick={() => setShowTableDialog(true)}
-          disabled={disabled}
-          className="gap-1.5 rounded-full border-primary/30 bg-primary-50 text-primary-700 hover:bg-primary-100"
-        >
-          <HandPlatter className="h-4 w-4" /> {tableDisplayLabel}
-        </Button>
-      )}
+      {/* Details row: table chip, then customer and pax. Same height, top-aligned, so nothing shifts. */}
+      <div className="flex items-start gap-2">
+        {selectedOrderType === DINE_IN && selectedTable && (
+          <Button variant="outline" size="sm"
+            type="button"
+            onClick={() => setShowTableDialog(true)}
+            disabled={disabled}
+            title={tableDisplayLabel ?? undefined}
+            className="h-11 max-w-[9rem] shrink-0 gap-1.5 border-primary/30 bg-primary-50 px-3 text-primary-700 shadow-sm hover:bg-primary-100 lg:h-10"
+          >
+            <HandPlatter className="h-4 w-4 shrink-0" /> <span className="truncate">{tableShortLabel}</span>
+          </Button>
+        )}
+        {children}
+      </div>
 
       <PaxPromptSheet
         table={paxTable}

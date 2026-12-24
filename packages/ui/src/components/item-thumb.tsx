@@ -33,6 +33,11 @@ export interface ItemThumbProps {
   alt?: string;
   /** Size of the icon in the placeholder. */
   iconClassName?: string;
+  /**
+   * Dish name. When given, the placeholder shows its first letter large, with
+   * the course icon small in the corner, so dishes of one course still differ.
+   */
+  label?: string;
   className?: string;
   imgClassName?: string;
 }
@@ -47,6 +52,7 @@ export function ItemThumb({
   courseName,
   alt = "",
   iconClassName,
+  label,
   className,
   imgClassName,
 }: ItemThumbProps) {
@@ -60,9 +66,27 @@ export function ItemThumb({
         src={src}
         alt={alt}
         loading="lazy"
+        decoding="async"
+        draggable={false}
         onError={() => setFailed(true)}
         className={cn("h-full w-full object-cover", imgClassName, className)}
       />
+    );
+  }
+  const initial = label?.trim().charAt(0).toUpperCase();
+  if (initial) {
+    return (
+      <div
+        className={cn("relative flex h-full w-full items-center justify-center bg-gradient-to-br from-white/0 to-black/[0.03]", tint.bg, tint.fg, className)}
+        aria-hidden="true"
+      >
+        <span className="select-none text-4xl font-semibold leading-none opacity-80">{initial}</span>
+        <CourseIcon
+          name={courseIcon}
+          courseName={courseName}
+          className={cn("absolute bottom-2 start-2 h-4 w-4 stroke-[1.75] opacity-70", iconClassName)}
+        />
+      </div>
     );
   }
   return (

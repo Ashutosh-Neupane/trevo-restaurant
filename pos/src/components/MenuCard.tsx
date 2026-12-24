@@ -22,8 +22,6 @@ interface MenuCardProps {
   /** Touch layouts: one-tap add (a tap on the tile itself opens the customise dialog). */
   onQuickAdd?: () => void;
   disabled?: boolean;
-  /** True when other dishes in the list have photos: every tile then has the same photo area, so rows line up. */
-  showPhoto?: boolean;
 }
 
 const FoodMark: FC<{ veg: boolean }> = ({ veg }) => (
@@ -51,11 +49,8 @@ const MenuCard: FC<MenuCardProps> = ({
   onClick,
   onQuickAdd,
   disabled,
-  showPhoto,
 }) => {
-  const withPhoto = !!item_image || !!showPhoto;
   const blocked = disabled || soldOut;
-  const hasFlags = isVeg != null || qty > 0 || !!soldOut;
 
   return (
     <div
@@ -71,29 +66,29 @@ const MenuCard: FC<MenuCardProps> = ({
         }
       }}
       className={cn(
-        'group relative flex cursor-pointer select-none flex-col overflow-hidden rounded-xl border bg-white shadow-xs transition-all duration-150 ease-out',
+        'group relative flex min-w-0 cursor-pointer select-none flex-col overflow-hidden rounded-xl border bg-white shadow-xs transition-[box-shadow,border-color,transform] duration-150 ease-out',
         'hover:border-gray-300 hover:shadow-md active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
         qty > 0 ? 'border-primary ring-1 ring-primary/30' : 'border-gray-200',
         blocked && 'cursor-not-allowed opacity-60 hover:shadow-xs active:scale-100',
         disabled && !soldOut && 'pointer-events-none'
       )}
     >
-      {withPhoto ? (
-      <div className="relative aspect-[2/1] w-full sm:aspect-[16/9] overflow-hidden bg-gray-50">
+      {/* Every dish gets the same 4:3 picture area: its photo, or a tinted tile with its first letter. */}
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-gray-100">
         <ItemThumb
           src={item_image}
+          label={name}
           courseIcon={courseIcon}
           courseName={courseKey ?? course}
-          iconClassName="h-8 w-8"
-          imgClassName={cn('transition-transform duration-300 group-hover:scale-105', soldOut && 'grayscale')}
+          imgClassName={cn('transition-transform duration-300 ease-out group-hover:scale-105', soldOut && 'grayscale')}
         />
         {isVeg != null && (
-          <span className="absolute start-2 top-2">
+          <span className="absolute start-2 top-2 rounded-[4px] shadow-sm">
             <FoodMark veg={isVeg === 1} />
           </span>
         )}
         {qty > 0 && (
-          <span className="absolute end-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-white shadow-sm">
+          <span className="absolute end-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold tabular-nums text-white shadow-sm ring-2 ring-white">
             {qty}
           </span>
         )}
@@ -102,43 +97,31 @@ const MenuCard: FC<MenuCardProps> = ({
             Sold out
           </span>
         )}
+        {onQuickAdd && !blocked && (
+          <Button size="icon"
+            type="button"
+            aria-label={`Add ${name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickAdd();
+            }}
+            className="absolute bottom-2 end-2 h-10 w-10 rounded-full shadow-md ring-2 ring-white"
+          >
+            <Plus className="h-5 w-5" />
+          </Button>
+        )}
       </div>
-      ) : hasFlags ? (
-        // No photo: a compact row instead of a big empty icon box.
-        <div className="flex items-center gap-2 px-2.5 pt-2.5">
-          {isVeg != null && <FoodMark veg={isVeg === 1} />}
-          {qty > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-white">{qty}</span>
-          )}
-          {soldOut && <span className="text-xs font-semibold text-gray-600">Sold out</span>}
-        </div>
-      ) : null}
 
-      <div className={cn('flex flex-1 flex-col gap-1 p-2.5', !withPhoto && hasFlags && 'pt-1')}>
-        <h3 className={cn('line-clamp-2 text-sm font-medium leading-5 text-gray-900', withPhoto && 'min-h-10')} title={name}>
+      <div className="flex flex-1 flex-col gap-1 px-2.5 pb-2.5 pt-2">
+        <h3 className="line-clamp-2 text-sm font-medium leading-5 text-gray-900" title={name}>
           {name}
         </h3>
-        <div className="mt-auto flex items-center justify-between gap-1">
-          <div className="min-w-0">
-            <span className="block text-sm font-semibold tabular-nums leading-5 text-gray-900">{formatCurrency(price)}</span>
-            {course && (
-              <span className="block truncate text-caption leading-4 text-gray-500" title={course}>
-                {course}
-              </span>
-            )}
-          </div>
-          {onQuickAdd && !blocked && (
-            <Button size="icon"
-              type="button"
-              aria-label={`Add ${name}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onQuickAdd();
-              }}
-              className="-my-1 -me-1 rounded-full"
-            >
-              <Plus className="h-5 w-5" />
-            </Button>
+        <div className="mt-auto flex min-w-0 items-baseline justify-between gap-2 pt-0.5">
+          <span className="shrink-0 text-sm font-semibold tabular-nums leading-5 text-gray-900">{formatCurrency(price)}</span>
+          {course && (
+            <span className="min-w-0 truncate text-caption leading-4 text-gray-500" title={course}>
+              {course}
+            </span>
           )}
         </div>
       </div>

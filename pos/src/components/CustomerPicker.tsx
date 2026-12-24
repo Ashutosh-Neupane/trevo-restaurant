@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { UserPlus, Phone, Loader, ChevronDown } from 'lucide-react';
-import { Button, Dialog, DialogContent, Input } from '@trevo/ui';
+import { useState, useEffect, useRef } from 'react';
+import { UserPlus, UserRound, Phone, Loader, ChevronDown, X } from 'lucide-react';
+import { Button, Dialog, DialogContent, Input, cn } from '@trevo/ui';
 
 import { addCustomer, type CreateCustomerData, searchCustomers } from '../lib/customer-api';
 import { usePOSStore, type Customer } from '../store/pos-store';
@@ -177,6 +177,7 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
   // "Change" opens the search and keeps the current customer until another one is picked. Clearing the guest
   // at once made the walk-in guest come straight back, so Change did nothing for a walk-in.
   const [picking, setPicking] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const choose = (customer: Customer | null) => {
     onChange(customer);
     setPicking(false);
@@ -239,11 +240,13 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
   return (
     <div className="relative">
       {value && !picking ? (
-        <div className="flex items-center justify-between rounded-lg bg-blue-50 p-3">
-          <div>
-            <p className="font-medium text-blue-900">{value.name}</p>
-            <p className="text-sm text-blue-700">{value.phone}</p>
-          </div>
+        // One slim row with the same height, border and radius as the search box it turns into.
+        <div className="flex h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white pe-1 ps-2.5 shadow-sm lg:h-10">
+          <UserRound className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+          <p className="min-w-0 flex-1 truncate text-sm leading-5" title={value.phone ? `${value.name} · ${value.phone}` : value.name}>
+            <span className="font-medium text-gray-900">{value.name}</span>
+            {value.phone && <span className="text-gray-500"> · {value.phone}</span>}
+          </p>
           <Button
             onClick={() => {
               setSearchTerm('');
@@ -253,48 +256,73 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
             disabled={disabled}
             variant="ghost"
             size="sm"
-            className="text-blue-700 hover:text-blue-800"
+            className="h-9 shrink-0 px-2 text-primary-700 hover:bg-primary-50 hover:text-primary-800 lg:h-8"
           >
             {t('common.change')}
           </Button>
         </div>
       ) : (
         <div className="relative">
-          <Input
-            type="text"
-            value={searchTerm}
-            disabled={disabled}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setIsOpen(true);
-              setHighlightedIndex(0);
-            }}
-            autoFocus={picking}
-            onFocus={() => setIsOpen(true)}
-            onBlur={() => setTimeout(() => setIsOpen(false), 100)}
-            onKeyDown={handleKeyDown}
-            placeholder={t('customer.search_placeholder')}
-            className="pe-10 font-medium text-gray-700"
-            autoComplete="off"
-          />
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          {picking && value && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="mt-1 text-gray-600"
-              onClick={() => {
-                setPicking(false);
-                setSearchTerm('');
-                setIsOpen(false);
+          <div className="relative">
+            <Input
+              ref={inputRef}
+              type="text"
+              value={searchTerm}
+              disabled={disabled}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setIsOpen(true);
+                setHighlightedIndex(0);
               }}
+              autoFocus={picking}
+              onFocus={() => setIsOpen(true)}
+              onBlur={() => setTimeout(() => setIsOpen(false), 100)}
+              onKeyDown={handleKeyDown}
+              placeholder={t('customer.search_placeholder')}
+              className={cn('font-medium text-gray-700 lg:h-10', picking && value ? 'pe-20' : 'pe-11')}
+              autoComplete="off"
+            />
+            {picking && value && (
+              // Keep the current customer: an X inside the box, so the row keeps one height.
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`${t('common.cancel')} · ${value.name}`}
+                title={`${t('common.cancel')} · ${value.name}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setPicking(false);
+                  setSearchTerm('');
+                  setIsOpen(false);
+                }}
+                className="absolute inset-y-0 end-10 my-auto h-9 w-9 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 lg:end-9 lg:h-8 lg:w-8"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+            {/* Opens/closes the list. Not a tab stop: the box already opens it on focus and with the arrow keys. */}
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              disabled={disabled}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                if (isOpen) {
+                  setIsOpen(false);
+                } else {
+                  inputRef.current?.focus();
+                  setIsOpen(true);
+                }
+              }}
+              className="absolute inset-y-0 end-0 my-auto me-1 flex h-9 w-9 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 disabled:pointer-events-none disabled:opacity-50 lg:h-8 lg:w-8"
             >
-              {t('common.cancel')} · {value.name}
-            </Button>
-          )}
+              <ChevronDown className={cn('h-4 w-4 transition-transform duration-150', isOpen && 'rotate-180')} />
+            </button>
+          </div>
           {isOpen && (
-            <div className="absolute z-50 mt-2 max-h-80 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+            <div className="absolute z-50 mt-1 max-h-80 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
               {isSearching && (
                 <div className="flex items-center justify-center p-4 text-sm text-gray-500">
                   <Loader className="mr-2 h-4 w-4 animate-spin" /> {t('common.searching')}

@@ -58,11 +58,9 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
 
   const isInteractionDisabled = isMenuInteractionDisabled() || isOrderInteractionDisabled();
 
-  const someHavePhotos = filteredItems.some((i) => !!i.image);
-
   return (
     <div className="flex-1 overflow-auto bg-gray-50">
-      <div className="p-3 pb-4">
+      <div className="p-3 pb-6 lg:p-4 lg:pb-6">
         {menuLoading ? (
           <div className="h-96">
             <Spinner message={t('common.loading_menu_items')} />
@@ -83,8 +81,8 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
           </div>
         ) : (
           <div className={cn(
-            // Phones: 2 columns. Wider: as many 156px+ tiles as fit.
-            "grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(156px,1fr))] sm:gap-3",
+            // Phones: 2 columns. Wider: as many 160px+ picture tiles as fit.
+            "grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] sm:gap-3",
             isInteractionDisabled && "opacity-50 pointer-events-none"
           )}>
             {filteredItems.map((item) => (
@@ -104,7 +102,6 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
                 onClick={() => onItemClick(item)}
                 onQuickAdd={onQuickAdd ? () => onQuickAdd(item) : undefined}
                 disabled={isInteractionDisabled}
-                showPhoto={someHavePhotos}
               />
             ))}
           </div>

@@ -33,7 +33,7 @@ const CategoryChips = ({ disabled }: CategoryChipsProps) => {
       as="nav"
       aria-label={t('pos_sidebar.categories')}
       className={cn(
-        'shrink-0 gap-2 border-b border-gray-200 bg-white px-3 py-2',
+        'shrink-0 gap-2 border-b border-gray-200 bg-white px-3 py-2 lg:px-4',
         disabled && 'pointer-events-none opacity-50'
       )}
     >
