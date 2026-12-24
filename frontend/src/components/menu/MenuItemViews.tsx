@@ -150,7 +150,7 @@ export const MenuItemTable: React.FC<ViewProps> = ({ items, courses, imageOf, on
           >
             <td className="px-6 py-4 font-semibold text-gray-900">
               <div className="flex items-center gap-3">
-                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-gray-100">
+                <div className="h-10 w-10 shrink-0 sm:h-12 sm:w-12 overflow-hidden rounded-lg border border-gray-100">
                   <ItemThumb
                     src={imageOf(item)}
                     courseName={item.course}

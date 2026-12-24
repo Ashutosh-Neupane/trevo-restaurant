@@ -257,8 +257,8 @@ export const WorkflowPage: React.FC = () => {
               />
             </div>
           ))}
-          <div className="flex flex-wrap items-center gap-4 px-4 py-3.5">
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
+            <div className="w-full min-w-0 sm:w-auto sm:flex-1">
               <label htmlFor="wf-recall" className="font-medium text-gray-900">
                 Recall time (minutes)
               </label>

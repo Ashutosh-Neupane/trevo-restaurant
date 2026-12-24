@@ -17,12 +17,29 @@ interface MenuToolbarProps {
   onAddItem: () => void;
 }
 
-/** Menu picker, grid / list switch, search and the add buttons. */
-export const MenuToolbar: React.FC<MenuToolbarProps> = ({ menus, selectedMenu, onSelectMenu, viewMode, onViewMode, search, onSearch, onCourses, onAddMenu, onAddItem }) => (
+/**
+ * Menu picker, grid / list switch, search and the add buttons. On a phone the switch sits beside the
+ * menu picker (or beside the search when there is one menu), never on a row of its own.
+ */
+export const MenuToolbar: React.FC<MenuToolbarProps> = ({ menus, selectedMenu, onSelectMenu, viewMode, onViewMode, search, onSearch, onCourses, onAddMenu, onAddItem }) => {
+  const viewSwitch = (
+    <SegmentedControl
+      aria-label="View mode"
+      className="shrink-0"
+      itemClassName="w-11 px-0"
+      value={viewMode}
+      onValueChange={onViewMode}
+      options={[
+        { value: 'grid', label: <><LayoutGrid className="h-4 w-4" /><span className="sr-only">Grid view</span></> },
+        { value: 'list', label: <><List className="h-4 w-4" /><span className="sr-only">List view</span></> },
+      ]}
+    />
+  );
+  return (
   <div className="flex flex-col md:flex-row md:flex-wrap lg:flex-nowrap md:items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-xs">
-    <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-      {menus.length > 1 && (
-      <div className="w-full sm:w-48">
+    {menus.length > 1 && (
+    <div className="flex items-center gap-3 w-full md:w-auto">
+      <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
         <SearchableSelect
           id="selected-menu"
           value={selectedMenu}
@@ -34,23 +51,13 @@ export const MenuToolbar: React.FC<MenuToolbarProps> = ({ menus, selectedMenu, o
           onChange={(_, val) => onSelectMenu(val)}
         />
       </div>
-      )}
-
-      <SegmentedControl
-        aria-label="View mode"
-        className="shrink-0"
-        itemClassName="w-11 px-0"
-        value={viewMode}
-        onValueChange={onViewMode}
-        options={[
-          { value: 'grid', label: <><LayoutGrid className="h-4 w-4" /><span className="sr-only">Grid view</span></> },
-          { value: 'list', label: <><List className="h-4 w-4" /><span className="sr-only">List view</span></> },
-        ]}
-      />
+      {viewSwitch}
     </div>
+    )}
 
     <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-      <div className="relative w-full md:w-56">
+      <div className="flex w-full items-center gap-3 md:w-auto">
+      <div className="relative min-w-0 flex-1 md:w-56 md:flex-none">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
           type="text"
@@ -60,6 +67,8 @@ export const MenuToolbar: React.FC<MenuToolbarProps> = ({ menus, selectedMenu, o
           onChange={(e) => onSearch(e.target.value)}
           className="pl-9 bg-gray-50 border-gray-200 w-full"
         />
+      </div>
+      {menus.length <= 1 && viewSwitch}
       </div>
 
       <Button
@@ -91,3 +100,4 @@ export const MenuToolbar: React.FC<MenuToolbarProps> = ({ menus, selectedMenu, o
     </div>
   </div>
 );
+};

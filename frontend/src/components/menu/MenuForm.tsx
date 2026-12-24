@@ -130,8 +130,9 @@ export const MenuForm: React.FC<MenuFormProps> = ({ newMenu, setNewMenu, isMulti
                   onClick={() => {
                     setNewMenuRows(newMenuRows.filter((_, idx) => idx !== index));
                   }}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 h-auto shrink-0"
+                  className="h-11 w-11 shrink-0 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
                   title="Delete Row"
+                  aria-label="Delete row"
                 >
                   <Trash2 className="w-5 h-5" />
                 </Button>

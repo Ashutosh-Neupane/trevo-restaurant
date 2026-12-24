@@ -27,6 +27,7 @@ export const ProfileTable: React.FC<{ profiles: PosProfileRecord[]; onView: (pro
               onClick={() => onView(p)}
               className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               title="View Profile"
+              aria-label={`View ${p.name}`}
             >
               <Eye className="w-4 h-4" />
             </Button>
@@ -36,6 +37,7 @@ export const ProfileTable: React.FC<{ profiles: PosProfileRecord[]; onView: (pro
               onClick={() => onEdit(p)}
               className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               title="Edit Profile"
+              aria-label={`Edit ${p.name}`}
             >
               <Edit2 className="w-4 h-4" />
             </Button>

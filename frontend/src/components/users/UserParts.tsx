@@ -36,6 +36,15 @@ export interface UserForm {
   enabled: boolean;
 }
 
+/** An email that may wrap after "@" or a dot, never in the middle of a word. */
+const breakableEmail = (email?: string) =>
+  (email || '').split(/(?<=[@.])/).map((part, i) => (
+    <React.Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </React.Fragment>
+  ));
+
 const displayRole = (user: UserRecord): string => staffRole(user.roles) ?? user.roles?.[0]?.role ?? 'User';
 
 export const StaffTable: React.FC<{ users: UserRecord[]; onEdit: (user: UserRecord) => void; onSetPin: (user: UserRecord) => void }> = ({ users, onEdit, onSetPin }) => (
@@ -52,8 +61,8 @@ export const StaffTable: React.FC<{ users: UserRecord[]; onEdit: (user: UserReco
             </div>
           </div>
         </td>
-        <td className="px-5 py-3.5 font-medium text-gray-600 [overflow-wrap:anywhere]" data-label="Email / login ID">
-          {user.email}
+        <td className="phone-subline px-5 py-3.5 font-medium text-gray-600 [overflow-wrap:anywhere]" data-label="Email / login ID">
+          <span className="min-w-0">{breakableEmail(user.email)}</span>
         </td>
         <td className="px-5 py-3.5" data-label="Role">
           <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-xs">
@@ -201,7 +210,7 @@ export const ManagerPinDialog: React.FC<ManagerPinDialogProps> = ({ target, pin,
         </DialogDescription>
       </DialogHeader>
       <form onSubmit={onSubmit} className="space-y-4">
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 px-6">
           <label htmlFor="manager-pin" className="text-sm font-medium text-gray-800">New PIN</label>
           <Input
             id="manager-pin"
@@ -217,7 +226,7 @@ export const ManagerPinDialog: React.FC<ManagerPinDialogProps> = ({ target, pin,
             disabled={saving}
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 px-6">
           <label htmlFor="manager-pin-confirm" className="text-sm font-medium text-gray-800">Confirm PIN</label>
           <Input
             id="manager-pin-confirm"

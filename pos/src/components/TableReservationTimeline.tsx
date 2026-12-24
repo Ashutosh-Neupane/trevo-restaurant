@@ -2,6 +2,8 @@ import { useMemo, useRef, useEffect, useState } from 'react';
 import { Clock, User, Phone, BookLock } from 'lucide-react';
 import { Badge } from '@trevo/ui';
 import type { Table, TableReservation } from '../lib/table-api';
+import { usePOSStore } from '../store/pos-store';
+import { shortTable } from '../kitchen/kitchenUtils';
 
 interface TableReservationTimelineProps {
   tables?: Table[];
@@ -60,6 +62,7 @@ export default function TableReservationTimeline({
 }: TableReservationTimelineProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const branch = usePOSStore((s) => s.posProfile?.branch) ?? undefined;
 
   const isToday = useMemo(() => {
     const now = new Date();
@@ -242,7 +245,17 @@ export default function TableReservationTimeline({
   }
 
   return (
-    <div className="flex flex-col h-full bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden select-none">
+    <div className="relative flex flex-col h-full bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden select-none">
+      {/* Empty state over the visible part of the timeline (not the middle of the whole 24-hour strip, which is off screen on a phone). */}
+      {positionedReservations.items.length === 0 && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 top-10 z-20 flex flex-col items-center justify-center px-4 text-center">
+          <div className="p-3 bg-gray-100/80 rounded-full text-gray-400 mb-2">
+            <BookLock className="w-6 h-6" />
+          </div>
+          <p className="text-sm font-semibold text-gray-700">No Reservations for this Date</p>
+          <p className="text-xs text-gray-500 mt-0.5">Reservations will appear along the time axis.</p>
+        </div>
+      )}
       {/* Scrollable Timeline Grid */}
       <div
         ref={scrollContainerRef}
@@ -287,22 +300,12 @@ export default function TableReservationTimeline({
               ))}
             </div>
 
-            {/* Empty State when no reservations */}
-            {positionedReservations.items.length === 0 && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <div className="p-3 bg-gray-100/80 rounded-full text-gray-400 mb-2">
-                  <BookLock className="w-6 h-6" />
-                </div>
-                <p className="text-sm font-semibold text-gray-700">No Reservations for this Date</p>
-                <p className="text-xs text-gray-500 mt-0.5">Reservations will appear along the time axis.</p>
-              </div>
-            )}
 
             {/* Positioned Reservation Blocks */}
             {positionedReservations.items.map((item) => {
               const res = item.reservation;
               const isHovered = hoveredId === res.name;
-              const resTable = res.reserved_table || res.table || 'Table';
+              const resTable = shortTable(res.reserved_table || res.table || 'Table', branch);
               const isCancelled = res.status === 'Cancelled' || (res.status as string) === 'Canceled';
 
               return (

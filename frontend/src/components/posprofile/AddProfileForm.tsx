@@ -36,7 +36,7 @@ export const AddProfileForm: React.FC<AddProfileFormProps> = ({ form, setForm, o
       <label htmlFor="add_profile_name" className="block font-semibold text-gray-700 mb-1.5">Profile Name <span className="text-red-500">*</span></label>
       <Input id="add_profile_name" required value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
     </div>
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
       <div>
         <label htmlFor="add_profile_company" className="block font-semibold text-gray-700 mb-1.5">Company <span className="text-red-500">*</span></label>
         <SearchableSelect
@@ -68,7 +68,7 @@ export const AddProfileForm: React.FC<AddProfileFormProps> = ({ form, setForm, o
         )}
       </div>}
     </div>
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
       <div>
         <label htmlFor="add_profile_warehouse" className="block font-semibold text-gray-700 mb-1.5">Warehouse</label>
         <SearchableSelect
@@ -87,7 +87,7 @@ export const AddProfileForm: React.FC<AddProfileFormProps> = ({ form, setForm, o
         <Input id="add_profile_kot_naming_series" value={form.custom_kot_naming_series} onChange={e => setForm({...form, custom_kot_naming_series: e.target.value})} placeholder="e.g. KOT-.YYYY.-" />
       </div>
     </div>
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
       <div>
         <label htmlFor="add_profile_price_list" className="block font-semibold text-gray-700 mb-1.5">Price List</label>
         <Input id="add_profile_price_list" value={form.selling_price_list} onChange={e => setForm({...form, selling_price_list: e.target.value})} placeholder="Standard Selling" />

@@ -24,7 +24,7 @@ interface EmployeeSalesData {
 }
 
 const columns: DataTableColumn<EmployeeRow>[] = [
-  { key: 'rank', header: '#' },
+  { key: 'rank', header: 'Rank' },
   { key: 'employee_name', header: 'Employee' },
   { key: 'total_invoices', header: 'Invoices', align: 'right' },
   { key: 'sales_amount', header: 'Sales Amount', render: (r) => formatCurrency(r.sales_amount), align: 'right' },
@@ -107,7 +107,7 @@ export function EmployeeSales() {
         </>
       )}
 
-      <DataTable exportFileName="employee-sales" columns={columns} rows={data?.employees ?? []} isLoading={isLoading} />
+      <DataTable exportFileName="employee-sales" phoneTitleKey="employee_name" phoneSummaryKey="sales_amount" columns={columns} rows={data?.employees ?? []} isLoading={isLoading} />
     </div>
   );
 }

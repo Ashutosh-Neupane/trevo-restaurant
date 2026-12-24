@@ -21,6 +21,7 @@ export const BranchTable: React.FC<{ branches: BranchData[]; onView: (branch: Br
               onClick={() => onView(b)}
               className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               title="View Branch"
+              aria-label={`View ${b.branch || b.branch_name || b.name}`}
             >
               <Eye className="w-4 h-4" />
             </Button>
@@ -30,6 +31,7 @@ export const BranchTable: React.FC<{ branches: BranchData[]; onView: (branch: Br
               onClick={() => onEdit(b)}
               className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               title="Edit Branch"
+              aria-label={`Edit ${b.branch || b.branch_name || b.name}`}
             >
               <Edit2 className="w-4 h-4" />
             </Button>

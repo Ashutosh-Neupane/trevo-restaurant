@@ -145,9 +145,13 @@ export function TimeWiseSales() {
             />
             <ReportStat
               label="Peak Interval"
-              value={data.summary.peak_interval ?? '—'}
+              value={
+                data.summary.peak_interval && data.summary.peak_interval_sales > 0
+                  ? data.summary.peak_interval.replace(/ (AM|PM)/g, '\u00a0$1') // "02 AM" never splits over two lines
+                  : '—'
+              }
               delta={
-                data.summary.peak_interval
+                data.summary.peak_interval && data.summary.peak_interval_sales > 0
                   ? { value: formatCurrency(data.summary.peak_interval_sales), direction: 'up' }
                   : undefined
               }

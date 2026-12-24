@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Clock, User, UserCheck, Receipt, Printer, Pencil, X, GitBranch, GitMerge, ChefHat, Utensils, ShoppingBag, RotateCcw } from 'lucide-react';
+import { Ban, Clock, User, UserCheck, Receipt, Printer, Pencil, GitBranch, GitMerge, ChefHat, Utensils, ShoppingBag, RotateCcw } from 'lucide-react';
 import { Badge, Button, Sheet, SheetContent, SheetTitle, cn } from '@trevo/ui';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@trevo/ui';
 import { showToast } from '@trevo/ui';
@@ -33,6 +33,7 @@ import {
 import { formatMergedTableLabel } from '../lib/table-utils';
 import { t } from '../i18n';
 import RefundDialog from '../components/RefundDialog';
+import { shortTable } from '../kitchen/kitchenUtils';
 
 interface KotStatus {
   name: string;
@@ -95,6 +96,8 @@ export default function Orders() {
 
   const posStore = usePOSStore();
   const navigate = useNavigate();
+  // "T1" rather than "Nepal Street T1": the branch is already known on this screen.
+  const shortTableLabel = (label: string | null) => (label ? shortTable(label, posStore.posProfile?.branch ?? undefined) : '');
   // /orders?names=A,B (from "Needs attention"): only list those orders until cleared.
   const [searchParams, setSearchParams] = useSearchParams();
   const namesParam = searchParams.get('names') || '';
@@ -506,7 +509,7 @@ export default function Orders() {
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-base font-semibold leading-snug text-gray-900">
-                            {tableLabel ? `Table ${tableLabel}` : t(`order_types.${order.order_type.toLowerCase().replace(/ /g, '_')}`)}
+                            {tableLabel ? `Table ${shortTableLabel(tableLabel)}` : t(`order_types.${order.order_type.toLowerCase().replace(/ /g, '_')}`)}
                           </p>
                           <p className="truncate text-caption tabular-nums text-gray-500" title={order.name}>
                             {order.name}
@@ -582,10 +585,16 @@ export default function Orders() {
           <>
             {/* Fixed Header */}
             <div className="sticky top-0 z-20 border-b border-gray-200 bg-white py-3 ps-5 pe-12 sm:py-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="min-w-0 flex-1 truncate text-title tabular-nums text-gray-900 max-sm:text-xl">
-                  {selectedOrder.name}
-                </h2>
+              <div className="flex items-center justify-between gap-3">
+                {/* Bill number with its status under it, the actions to the right (the sheet's own Close sits after them). */}
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-title tabular-nums text-gray-900 max-sm:text-xl">
+                    {selectedOrder.name}
+                  </h2>
+                  <Badge variant={getBadgeVariant(selectedOrder.status)} className="mt-1">
+                    {statusLabel(selectedOrder.status)}
+                  </Badge>
+                </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {isOrderEditable(selectedOrder.status) && (
                     <>
@@ -614,14 +623,11 @@ export default function Orders() {
                           aria-label="Cancel order"
                           onClick={() => setCancelDialogOpen(true)}
                         >
-                          <X className="w-4 h-4" />
+                          <Ban className="w-4 h-4" />
                         </Button>
                       )}
                     </>
                   )}
-                  <Badge variant={getBadgeVariant(selectedOrder.status)}>
-                    {statusLabel(selectedOrder.status)}
-                  </Badge>
                 </div>
               </div>
               {((selectedOrder.split_total ?? 0) >= 2 ||
@@ -736,12 +742,12 @@ export default function Orders() {
                   <div className="space-y-3">
                     <div className="flex items-center gap-3 text-sm">
                       <UserCheck className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
-                      <span className="min-w-0 truncate text-gray-600" title={selectedOrder.waiter}>{selectedOrder.waiter}</span>
+                      <span className="min-w-0 truncate text-gray-600" title={selectedOrder.waiter}>{selectedOrder.waiter?.split('@')[0]}</span>
                     </div>
                     {selectedOrder.restaurant_table && (
                       <div className="flex items-center gap-3 text-sm">
                         <Utensils className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
-                        <span className="min-w-0 truncate text-gray-600">{getOrderTableLabel(selectedOrder)}</span>
+                        <span className="min-w-0 truncate text-gray-600">{shortTableLabel(getOrderTableLabel(selectedOrder))}</span>
                       </div>
                     )}
                   </div>
@@ -788,12 +794,13 @@ export default function Orders() {
 
             {/* Sticky Bottom Section - Single Row: Print | Payment | Total */}
             <div className="sticky bottom-0 z-10 border-t border-gray-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)]">
-              <div className="flex items-center gap-3 w-full">
+              {/* Phone: the total on its own line above the buttons, so a long total never squeezes them. */}
+              <div className="flex w-full flex-wrap items-center gap-3 sm:flex-nowrap">
                 {/* Print Icon Button */}
                 <Button
                   type="button"
                   variant={isUnpaid ? 'outline' : 'default'}
-                  className="shrink-0 gap-2"
+                  className={cn('shrink-0 gap-2', !isOrderEditable(selectedOrder.status) && 'max-sm:flex-1')}
                   onClick={() => handlePrintOrder(isUnpaid ? 'estimate' : 'bill')}
                   disabled={isPrinting}
                 >
@@ -815,7 +822,7 @@ export default function Orders() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="shrink-0 gap-2 cursor-pointer"
+                    className="shrink-0 gap-2 cursor-pointer max-sm:flex-1"
                     onClick={() => setShowRefundDialog(true)}
                   >
                     <RotateCcw className="h-4 w-4" />
@@ -823,7 +830,8 @@ export default function Orders() {
                   </Button>
                 )}
                 {/* Total */}
-                <span className="ms-auto whitespace-nowrap text-xl font-bold tabular-nums text-gray-900">
+                <span className="order-first flex w-full items-baseline justify-between gap-3 whitespace-nowrap text-xl font-bold tabular-nums text-gray-900 sm:order-none sm:ms-auto sm:w-auto">
+                  <span className="text-sm font-medium text-gray-500 sm:hidden">{t('payment.total')}</span>
                   {isMergedBill(selectedOrder) ? (
                     <span className="flex flex-col items-end leading-tight">
                       <span className="text-xs font-medium text-gray-500">{t('bill_merge.combined_total')}</span>
@@ -847,7 +855,7 @@ export default function Orders() {
           customer={selectedOrder.customer}
           posProfile={posStore.posProfile?.name || ''}
           table={selectedOrder.restaurant_table || null}
-          tableLabel={getOrderTableLabel(selectedOrder)}
+          tableLabel={shortTableLabel(getOrderTableLabel(selectedOrder)) || null}
           cashier={posStore.posProfile?.cashier || ''}
           owner={posStore.posProfile?.cashier || ''}
           fetchOrders={fetchOrders}

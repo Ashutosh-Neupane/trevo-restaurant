@@ -25,6 +25,8 @@ export interface DataTableProps<T> {
   phoneSummaryKey?: string;
   /** Phones: only these columns show in each card; the others fold under "More". Default: all. */
   phoneKeys?: string[];
+  /** Phones: the column used as each card's title. Default: the first column. */
+  phoneTitleKey?: string;
 }
 
 function cellText<T>(column: DataTableColumn<T>, row: T): string | number {
@@ -150,8 +152,10 @@ export function DataTable<T>({
   exportFileName,
   phoneSummaryKey,
   phoneKeys,
+  phoneTitleKey,
 }: DataTableProps<T>) {
-  const [first, ...others] = columns;
+  const first = (phoneTitleKey && columns.find((c) => c.key === phoneTitleKey)) || columns[0];
+  const others = columns.filter((c) => c !== first);
   const summary = phoneSummaryKey ? others.find((c) => c.key === phoneSummaryKey) : undefined;
   const rest = others.filter((c) => c !== summary);
   const shown = phoneKeys ? rest.filter((c) => phoneKeys.includes(c.key)) : rest;

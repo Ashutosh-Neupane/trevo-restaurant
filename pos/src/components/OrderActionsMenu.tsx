@@ -59,9 +59,9 @@ const OrderActionsMenu = ({
   return (
     <div className="relative shrink-0" ref={menuRef}>
       <Button
-        variant="ghost"
+        variant="secondary"
         size="icon"
-        className="h-8 w-8 shrink-0 text-gray-600 hover:text-gray-900"
+        className="shrink-0 text-gray-700 hover:text-gray-900"
         onClick={handleToggle}
         aria-label={t('order.order_actions')}
         aria-expanded={isOpen}
@@ -74,7 +74,7 @@ const OrderActionsMenu = ({
           {showMergeBill && (
             <Button
               variant="ghost"
-              className="flex h-auto w-full justify-start gap-2 rounded-none px-4 py-2 text-sm font-normal text-gray-700 hover:bg-gray-100"
+              className="flex h-auto min-h-11 w-full justify-start gap-2 rounded-none px-4 py-2 text-sm font-normal text-gray-700 hover:bg-gray-100"
               onClick={handleMergeBill}
             >
               <GitMerge className="h-4 w-4 shrink-0" />
@@ -84,7 +84,7 @@ const OrderActionsMenu = ({
           {showSplitBill && (
             <Button
               variant="ghost"
-              className="flex h-auto w-full justify-start gap-2 rounded-none px-4 py-2 text-sm font-normal text-gray-700 hover:bg-gray-100"
+              className="flex h-auto min-h-11 w-full justify-start gap-2 rounded-none px-4 py-2 text-sm font-normal text-gray-700 hover:bg-gray-100"
               onClick={handleSplitBill}
             >
               <SplitSquareHorizontal className="h-4 w-4 shrink-0" />

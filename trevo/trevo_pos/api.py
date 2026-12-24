@@ -129,12 +129,15 @@ def getMenuCourses():
 
 @frappe.whitelist()
 def getBranch():
+    """The branch this person works in. Someone on the staff of several branches works in the oldest one
+    (a fixed choice: without ORDER BY the database could hand back a different branch from one call to the next)."""
     user = frappe.session.user
     sql_query = """
         SELECT b.branch
         FROM `tabTrevo User` AS a
         INNER JOIN `tabBranch` AS b ON a.parent = b.name
         WHERE a.user = %s
+        ORDER BY b.creation, b.name
     """
     branch_array = frappe.db.sql(sql_query, user, as_dict=True)
     if not branch_array:
@@ -167,6 +170,7 @@ def getBranchRoom():
         FROM `tabTrevo User` AS a
         INNER JOIN `tabBranch` AS b ON a.parent = b.name
         WHERE a.user = %s
+        ORDER BY b.creation, b.name
     """
     branch_array = frappe.db.sql(sql_query, user, as_dict=True)
     
@@ -192,6 +196,7 @@ def getRoom():
         FROM `tabTrevo User` AS a
         INNER JOIN `tabBranch` AS b ON a.parent = b.name
         WHERE a.user = %s
+        ORDER BY b.creation, b.name
     """
     branch_array = frappe.db.sql(sql_query, user, as_dict=True)
     

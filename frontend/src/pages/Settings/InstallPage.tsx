@@ -16,13 +16,15 @@ const APPS = [
   { name: 'Manager', path: '/trevo/', hint: 'Reports, menu and settings.' },
 ];
 
-type Device = 'iphone' | 'mac-safari' | 'other';
+type Device = 'iphone' | 'mac-safari' | 'phone' | 'other';
 
 function detectDevice(): Device {
   const ua = navigator.userAgent;
   const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (isIos) return 'iphone';
   if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua)) return 'mac-safari';
+  // Android, or any touch screen without a mouse: there is no address-bar icon to point at.
+  if (/Android/.test(ua) || window.matchMedia('(pointer: coarse) and (hover: none)').matches) return 'phone';
   return 'other';
 }
 
@@ -97,6 +99,10 @@ export const InstallPage: React.FC = () => {
               <span>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</span>
             </li>
           </ol>
+        ) : device === 'phone' ? (
+          <p className="text-body">
+            Open the browser menu (<strong>⋮</strong> in Chrome) and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+          </p>
         ) : device === 'mac-safari' ? (
           <p className="text-body">
             In Safari choose <strong>File → Add to Dock</strong>. The app opens in its own window from the Dock.
@@ -119,7 +125,7 @@ export const InstallPage: React.FC = () => {
               <div className="min-w-0">
                 <p className="font-semibold">{a.name}</p>
                 <p className="text-body text-muted-foreground">{a.hint}</p>
-                <a href={url} className="mt-1 block min-h-11 truncate py-2.5 text-sm text-primary-700 underline sm:min-h-0 sm:py-0">{url}</a>
+                <a href={url} className="mt-1 block min-h-11 break-all py-2.5 text-sm text-primary-700 underline sm:min-h-0 sm:py-0">{url}</a>
               </div>
             </Card>
           );

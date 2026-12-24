@@ -11,6 +11,8 @@ import {
 } from '@trevo/ui';
 import { CalendarClock, Phone, User, Users, CheckCircle2 } from 'lucide-react';
 import type { TableReservation } from '../lib/table-api';
+import { usePOSStore } from '../store/pos-store';
+import { shortTable } from '../kitchen/kitchenUtils';
 
 interface Props {
   open: boolean;
@@ -27,9 +29,11 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
   onClose,
   loading = false,
 }) => {
+  const branch = usePOSStore((s) => s.posProfile?.branch) ?? undefined;
   if (!reservation) return null;
 
-  const tableName = reservation.reserved_table || '';
+  // "T4", not "Nepal Street T4": the branch is already known.
+  const tableName = shortTable(reservation.reserved_table || '', branch);
 
   let formattedTime = reservation.reserved_at ? reservation.reserved_at.replace('T', ' ') : '-';
   try {

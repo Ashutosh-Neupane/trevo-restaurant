@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Clock, Phone, Users } from 'lucide-react';
+import { shortTable } from '../kitchen/kitchenUtils';
 
 import {
   Dialog,
@@ -19,7 +20,7 @@ import { DatePicker } from './DatePicker';
 
 import { parseFrappeError } from '@trevo/core';
 import { type Table } from '../lib/table-api';
-import type { Customer } from '../store/pos-store';
+import { usePOSStore, type Customer } from '../store/pos-store';
 import { nepalMobile, PHONE_HINT, typedPhone } from '../lib/nepal-phone';
 
 export interface ReservationFormData {
@@ -44,6 +45,7 @@ const TableReservationDialog = ({
   onOpenChange,
   onConfirm,
 }: TableReservationDialogProps) => {
+  const branch = usePOSStore((s) => s.posProfile?.branch) ?? undefined;
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [customerPhone, setCustomerPhone] = useState('');
   const [noOfPax, setNoOfPax] = useState<number>(1);
@@ -158,18 +160,18 @@ const TableReservationDialog = ({
       <DialogContent
         variant="large"
         size="2xl"
-        className="p-0 flex flex-col w-full max-w-2xl h-[740px] overflow-hidden"
+        className="p-0 flex flex-col w-full max-w-2xl md:h-[740px] overflow-hidden"
       >
         {/* Header - Simplified: Table Name & Seat Count */}
-        <DialogHeader className="px-8 pt-8 pb-5 shrink-0 border-b border-gray-100">
+        <DialogHeader className="px-5 pt-5 pb-4 pe-14 text-start shrink-0 border-b border-gray-100 sm:px-8 sm:pt-8 sm:pb-5">
           <div className="flex items-center gap-4">
-            <div className="rounded-xl bg-emerald-100 p-3 text-emerald-700">
+            <div className="shrink-0 rounded-xl bg-emerald-100 p-3 text-emerald-700">
               <TableShapeIcon shape={table.table_shape || 'Rectangle'} />
             </div>
 
-            <div>
-              <DialogTitle className="text-2xl font-bold text-gray-900">
-                {table.name}
+            <div className="min-w-0">
+              <DialogTitle className="truncate text-xl font-bold text-gray-900 sm:text-2xl">
+                {shortTable(table.name, branch)}
               </DialogTitle>
 
               <DialogDescription className="mt-0.5 text-sm font-medium text-gray-500">
@@ -180,7 +182,7 @@ const TableReservationDialog = ({
         </DialogHeader>
 
         {/* Body */}
-        <div className="px-8 py-6 space-y-6 flex-1">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-4 sm:px-8 sm:py-6">
           {validationError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
               {validationError}
@@ -188,7 +190,7 @@ const TableReservationDialog = ({
           )}
 
           {/* Form Card */}
-          <div className="rounded-xl border border-gray-200 bg-gray-50 p-6">
+          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-6">
             <div className="space-y-5">
               {/* Customer */}
               <div className="space-y-2">
@@ -245,7 +247,7 @@ const TableReservationDialog = ({
               </div>
 
               {/* Reservation Date & Reservation Time */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-gray-700">
                     Reservation Date <span className="text-red-500">*</span>
@@ -298,7 +300,7 @@ const TableReservationDialog = ({
         </div>
 
         {/* Footer */}
-        <DialogFooter className="border-t bg-gray-50 px-8 py-5 shrink-0">
+        <DialogFooter className="border-t bg-gray-50 px-4 py-4 shrink-0 sm:px-8 sm:py-5">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}

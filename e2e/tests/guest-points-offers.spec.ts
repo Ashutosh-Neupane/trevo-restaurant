@@ -189,7 +189,7 @@ test.describe.serial('ERPNext offers and guest points from the manager app', () 
 
       await page.goto('/pos/orders');
       await settle(page, 2500);
-      await page.getByText(`Table ${TABLE}`).first().click();
+      await page.getByText(new RegExp(`Table (${TABLE.replace(/ T\d+$/, '')} )?${TABLE.split(' ').pop()}\\b`)).first().click();
       await settle(page, 2000);
       await page.getByRole('button', { name: 'Payment', exact: true }).click();
       await settle(page, 1500);
@@ -267,7 +267,7 @@ test.describe.serial('ERPNext offers and guest points from the manager app', () 
     const second = await order(api, profile, [['Masala Tea', 2]], customer, TABLE);
     await page.goto('/pos/orders');
     await settle(page, 2500);
-    await page.getByText(`Table ${TABLE}`).first().click();
+    await page.getByText(new RegExp(`Table (${TABLE.replace(/ T\d+$/, '')} )?${TABLE.split(' ').pop()}\\b`)).first().click();
     await settle(page, 2000);
     await page.getByRole('button', { name: 'Payment', exact: true }).click();
     await settle(page, 1500);

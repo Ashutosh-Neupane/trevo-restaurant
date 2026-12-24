@@ -126,7 +126,7 @@ test('phone with no internet: Pay is switched off with a clear message, nothing 
   await context.request.post('/api/method/login', { form: creds.manager });
   await page.goto('/pos/orders');
   await settle(page, 2500);
-  await page.getByText(`Table ${TABLE}`).first().click();
+  await page.getByText(new RegExp(`Table (${TABLE.replace(/ T\d+$/, '')} )?${TABLE.split(' ').pop()}\\b`)).first().click();
   await settle(page, 2000);
   const pay = page.getByRole('button', { name: 'Payment', exact: true });
   await expect(pay).toBeVisible({ timeout: 15_000 });

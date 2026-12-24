@@ -24,7 +24,7 @@ export const ProfileDetailView: React.FC<ProfileDetailViewProps> = ({ profile, f
   <div className="enter-fade space-y-6">
     {/* Navigation & Action Header */}
     <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-gray-200">
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex w-full min-w-0 flex-col items-start gap-3 sm:w-auto sm:flex-row sm:items-center">
         <Button
           variant="outline"
           size="sm"
@@ -34,7 +34,7 @@ export const ProfileDetailView: React.FC<ProfileDetailViewProps> = ({ profile, f
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
         </Button>
-        <div aria-hidden="true" className="h-5 w-px shrink-0 bg-gray-200" />
+        <div aria-hidden="true" className="hidden h-5 w-px shrink-0 bg-gray-200 sm:block" />
         <div className="min-w-0">
           <h1 className="text-lg font-bold leading-tight text-gray-900 max-sm:line-clamp-2 sm:truncate">Billing counter: {profile.name}</h1>
           <p className="text-sm text-gray-500 sm:truncate">

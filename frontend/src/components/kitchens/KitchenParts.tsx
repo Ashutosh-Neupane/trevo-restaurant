@@ -88,6 +88,7 @@ export const KitchenTable: React.FC<{
               onClick={() => onEdit(unit)}
               className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               title="Edit Kitchen & printer"
+              aria-label={`Edit ${unit.production || unit.production_unit_name || unit.name}`}
             >
               <Edit2 className="w-4 h-4" />
             </Button>
@@ -248,6 +249,7 @@ export const KitchenForm: React.FC<KitchenFormProps> = ({ values, onChange, rows
                   }}
                   className="h-11 w-11 shrink-0 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
                   title="Delete Row"
+                  aria-label="Delete row"
                 >
                   <Trash2 className="w-5 h-5" />
                 </Button>

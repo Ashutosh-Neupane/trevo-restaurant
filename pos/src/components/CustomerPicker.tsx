@@ -322,7 +322,7 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
             </button>
           </div>
           {isOpen && (
-            <div className="absolute z-50 mt-1 max-h-80 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+            <div className="absolute z-50 mt-1 max-h-80 w-full min-w-[15rem] overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
               {isSearching && (
                 <div className="flex items-center justify-center p-4 text-sm text-gray-500">
                   <Loader className="mr-2 h-4 w-4 animate-spin" /> {t('common.searching')}

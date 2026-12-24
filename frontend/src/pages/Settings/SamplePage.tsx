@@ -115,7 +115,8 @@ export const SamplePage: React.FC = () => {
               Sample is in: {status.dishes} dishes and {status.tables} tables{status.cafe_dishes ? `, and ${status.cafe_dishes} cafe items` : ''}.
             </p>
           )}
-          <div className="flex flex-wrap gap-3">
+          {/* phones: one full-width button a row, so the buttons line up instead of a ragged staircase */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Button onClick={() => void add('restaurant')} disabled={busy}>{busy ? 'Working…' : status.loaded ? 'Add what is missing' : 'Add sample restaurant'}</Button>
             <Button variant="outline" onClick={() => void add('cafe')} disabled={busy}>Add sample cafe</Button>
             <Button variant="outline" onClick={() => void add('cafe', 0)} disabled={busy}>Add sample cafe (no kitchen)</Button>

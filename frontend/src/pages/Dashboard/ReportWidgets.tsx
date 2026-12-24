@@ -46,13 +46,19 @@ const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions, loadi
               {recentTransactions.map((tx) => (
                 <li key={tx.name} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-gray-900">
-                      {tx.restaurant_table || 'Counter'}
-                      <span className="ms-2 text-sm font-normal text-gray-500">{tx.order_type || 'Dine In'} · {shortTime(tx.posting_time)}</span>
+                    <p className="flex flex-wrap items-baseline gap-x-2 font-semibold text-gray-900">
+                      <span className="break-words">{tx.restaurant_table || 'Counter'}</span>
+                      <span className="whitespace-nowrap text-sm font-normal text-gray-500">{tx.order_type || 'Dine In'}</span>
                     </p>
-                    <p className="truncate text-sm text-gray-500">{tx.customer || 'Walk-in Customer'} · {tx.name}</p>
+                    {/* the date too: the list runs over several days, and times alone look out of order */}
+                    <p className="truncate text-sm text-gray-500">
+                      <span className="whitespace-nowrap">{shortDate(tx.posting_date)}, {shortTime(tx.posting_time)}</span> · {tx.name}
+                    </p>
+                    {tx.customer && tx.customer !== 'Walk-in Customer' && (
+                      <p className="truncate text-sm text-gray-500">{tx.customer}</p>
+                    )}
                   </div>
-                  <div className="text-end">
+                  <div className="shrink-0 text-end">
                     <p className="font-bold text-gray-900 tabular-nums">{formatCurrency(tx.grand_total)}</p>
                     <Badge variant={tx.status === 'Paid' || tx.status === 'Consolidated' ? 'success' : 'warning'}>{tx.status}</Badge>
                   </div>

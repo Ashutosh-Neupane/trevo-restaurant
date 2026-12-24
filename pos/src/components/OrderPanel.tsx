@@ -808,7 +808,7 @@ const OrderPanel = () => {
 
       <CancelOrderSheet
         invoice={cancelOpen ? orderId : null}
-        label={selectedTable ? `table ${selectedTable}` : 'order'}
+        label={selectedTable ? `table ${shortTable(selectedTable, posProfile?.branch ?? undefined)}` : 'order'}
         onClose={() => setCancelOpen(false)}
         onCancelled={() => {
           setCancelOpen(false);

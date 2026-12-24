@@ -31,6 +31,7 @@ export const AggregatorTable: React.FC<{ aggregators: AggregatorSetting[]; onEdi
               onClick={() => onEdit(item, idx)}
               className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               title="Edit Aggregator"
+              aria-label={`Edit ${name}`}
             >
               <Edit2 className="w-4 h-4" />
             </Button>

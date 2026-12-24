@@ -294,7 +294,7 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
         <div className="space-y-7 px-5 py-5 sm:space-y-8 sm:px-8 sm:py-6">
           {lastSweep && (
             <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 p-4">
-              <p className="min-w-0 flex-1 text-sm text-orange-800">
+              <p className="min-w-[14rem] flex-1 text-sm text-orange-800">
                 {t('pos_closing.last_sweep', { count: lastSweep.orders, total: formatCurrency(lastSweep.total) })}
               </p>
               <Button variant="outline" size="sm" onClick={() => void bringBack()} disabled={bringingBack}>

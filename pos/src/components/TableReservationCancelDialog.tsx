@@ -11,6 +11,8 @@ import { Button } from "@trevo/ui";
 import { Badge } from "@trevo/ui";
 import { CalendarClock, Phone, User, Users } from "lucide-react";
 import type { TableReservation } from '../lib/table-api';
+import { usePOSStore } from '../store/pos-store';
+import { shortTable } from '../kitchen/kitchenUtils';
 
 interface Props {
     open: boolean;
@@ -29,9 +31,15 @@ const TableReservationCancelDialog = ({
     onClose,
     loading = false,
 }: Props) => {
+    const branch = usePOSStore((s) => s.posProfile?.branch) ?? undefined;
     if (!reservation) return null;
 
-    const formattedTime = reservation.reserved_at ? reservation.reserved_at.replace('T', ' ') : '-';
+    // "Thu, Dec 24, 7:30 PM" rather than the raw "2026-12-24 19:30:00".
+    let formattedTime = reservation.reserved_at ? reservation.reserved_at.replace('T', ' ') : '-';
+    const when = reservation.reserved_at ? new Date(reservation.reserved_at.replace(' ', 'T')) : null;
+    if (when && !isNaN(when.getTime())) {
+        formattedTime = when.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
 
     return (
         <Dialog open={open} onOpenChange={(open) => !open && !loading && onClose()}>
@@ -57,7 +65,7 @@ const TableReservationCancelDialog = ({
                                 </p>
 
                                 <p className="mt-1 text-xl font-semibold text-gray-900">
-                                    {tableName}
+                                    {shortTable(tableName, branch)}
                                 </p>
                             </div>
 

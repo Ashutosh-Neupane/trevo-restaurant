@@ -710,8 +710,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                   <span>{roundedFinalAdjustment > 0 ? '+' : ''}{formatCurrency(roundedFinalAdjustment)}</span>
                 </div>
               )}
-              {/* Final Total (Rounded) */}
-              <div className="border-t pt-2">
+              {/* Final Total (Rounded). On a phone with the details folded the column's own top line already separates it. */}
+              <div className={cn('border-t pt-2', !detailsOpen && 'max-md:border-t-0 max-md:pt-0')}>
                 <div className="flex items-center justify-between text-lg font-semibold">
                   <span className="flex items-center gap-1">
                     {t('payment.total')}

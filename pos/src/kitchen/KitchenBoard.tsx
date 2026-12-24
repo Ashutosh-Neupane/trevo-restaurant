@@ -590,15 +590,18 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
     <>
     <div className="shrink-0 border-b border-gray-200 bg-white px-3 py-2.5 lg:px-5">
       <nav aria-label="Filters" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <SegmentedControl
-          size="sm"
-          className="w-full flex-wrap overflow-visible sm:w-auto sm:shrink-0 sm:flex-nowrap"
-          itemClassName="flex-1 px-3 sm:flex-none sm:px-4"
-          aria-label="Show tickets"
-          value={filter}
-          onValueChange={setFilter}
-          options={filterOptions}
-        />
+        {/* One row that slides sideways on a phone, like the Tables status filter, instead of wrapping into a lumpy second row. */}
+        <ScrollFade className="min-w-0 sm:shrink-0">
+          <SegmentedControl
+            size="sm"
+            className="shrink-0"
+            itemClassName="whitespace-nowrap px-3 sm:px-4"
+            aria-label="Show tickets"
+            value={filter}
+            onValueChange={setFilter}
+            options={filterOptions}
+          />
+        </ScrollFade>
         {courses.length > 0 && (
           <ScrollFade className="min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:flex-nowrap sm:border-s sm:border-gray-200 sm:ps-3">
             {courses.map((c) => (

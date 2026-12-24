@@ -1,6 +1,7 @@
 import { parseFrappeError } from '@trevo/core';
 import { useEffect, useState } from 'react';
 import { Clock, Phone, Users } from 'lucide-react';
+import { shortRoom, shortTable } from '../kitchen/kitchenUtils';
 
 import {
   Dialog,
@@ -235,18 +236,18 @@ const TableReservationEditDialog = ({
       <DialogContent
         variant="large"
         size="2xl"
-        className="p-0 flex flex-col w-full max-w-2xl h-[840px] overflow-hidden"
+        className="p-0 flex flex-col w-full max-w-2xl md:h-[840px] overflow-hidden"
       >
         {/* Header - Matches Reservation Dialog Header style: Table Name & Seat Count */}
-        <DialogHeader className="px-8 pt-8 pb-5 shrink-0 border-b border-gray-100">
+        <DialogHeader className="px-5 pt-5 pb-4 pe-14 text-start shrink-0 border-b border-gray-100 sm:px-8 sm:pt-8 sm:pb-5">
           <div className="flex items-center gap-4">
-            <div className="rounded-xl bg-emerald-100 p-3 text-emerald-700">
+            <div className="shrink-0 rounded-xl bg-emerald-100 p-3 text-emerald-700">
               <TableShapeIcon shape={currentTableObj.table_shape || 'Rectangle'} />
             </div>
 
-            <div>
-              <DialogTitle className="text-2xl font-bold text-gray-900">
-                {currentTableObj.name}
+            <div className="min-w-0">
+              <DialogTitle className="truncate text-xl font-bold text-gray-900 sm:text-2xl">
+                {shortTable(currentTableObj.name, branch || undefined)}
               </DialogTitle>
 
               <DialogDescription className="mt-0.5 text-sm font-medium text-gray-500">
@@ -257,14 +258,14 @@ const TableReservationEditDialog = ({
         </DialogHeader>
 
         {/* Body */}
-        <div className="px-8 py-6 space-y-6 flex-1">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-4 sm:px-8 sm:py-6">
           {validationError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
               {validationError}
             </div>
           )}
 
-          <div className="rounded-xl border border-gray-200 bg-gray-50 p-6 space-y-5">
+          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-6 space-y-5">
             {/* Table Selection - Using Standard Trevo @trevo/ui Select Dropdown */}
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700">
@@ -276,7 +277,7 @@ const TableReservationEditDialog = ({
                 value={selectedTable}
                 options={tablesList.map((t) => ({
                   value: t.name,
-                  label: `${t.name} (${t.restaurant_room} - ${t.no_of_seats || 0} seats)`,
+                  label: `${shortTable(t.name, branch || undefined)} (${shortRoom(t.restaurant_room ?? '', branch || undefined)}, ${t.no_of_seats || 0} seats)`,
                 }))}
                 placeholder={
                   loadingTables
@@ -351,7 +352,7 @@ const TableReservationEditDialog = ({
             </div>
 
             {/* Reservation Date & Reservation Time */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-gray-700">
                   Reservation Date <span className="text-red-500">*</span>
@@ -402,7 +403,7 @@ const TableReservationEditDialog = ({
         </div>
 
         {/* Footer */}
-        <DialogFooter className="border-t bg-gray-50 px-8 py-5 shrink-0">
+        <DialogFooter className="border-t bg-gray-50 px-4 py-4 shrink-0 sm:px-8 sm:py-5">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}

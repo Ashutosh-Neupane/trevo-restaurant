@@ -61,6 +61,24 @@ export function useUserInfo(): UserInfo {
   return userInfo;
 }
 
+/** Notification Log keeps HTML ("<ul><li>Pizza ×8</li></ul>"); show it as plain text. */
+function plainText(html: string): string {
+  if (!html || !/[<&]/.test(html)) return (html || '').trim();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('li').forEach((li) => li.append(document.createTextNode('; ')));
+  return (doc.body.textContent || '').replace(/\s*;\s*$/, '').replace(/\s+/g, ' ').trim();
+}
+
+/** "10 Dec, 11:05" (with the year when it is not this year) instead of "2026-12-10 11:05:08.757930". */
+function shortTime(stamp: string): string {
+  const d = new Date(stamp.replace(' ', 'T'));
+  if (Number.isNaN(d.getTime())) return stamp;
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  const day = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return `${day}, ${time}`;
+}
+
 /** The latest notifications, and a way to mark them read on screen. */
 export function useNotifications() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -76,8 +94,8 @@ export function useNotifications() {
           setNotifications(
             res.message.map((n) => ({
               id: n.name,
-              title: n.subject || 'Notification',
-              message: n.email_content || '',
+              title: plainText(n.subject || '') || 'Notification',
+              message: plainText(n.email_content || ''),
               timestamp: n.creation || '',
               type: 'info' as const,
               read: !!n.read,
@@ -271,19 +289,22 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({ open, on
                 item.read ? 'bg-white' : 'bg-blue-50/40'
               }`}
             >
-              <div className="flex items-start space-x-3">
-                <div className="mt-0.5">
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 shrink-0">
                   {item.type === 'info' && <Info className="h-5 w-5 text-blue-500" />}
                   {item.type === 'warning' && <AlertTriangle className="h-5 w-5 text-amber-500" />}
                   {item.type === 'success' && <CheckCircle2 className="h-5 w-5 text-emerald-500" />}
                 </div>
 
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold text-gray-900">{item.title}</p>
-                    <span className="text-xs text-gray-400">{item.timestamp}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-gray-600">{item.message}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-semibold text-gray-900">{item.title}</p>
+                  {/* the message often repeats the title ("Pizza ×8" under "Pizza ×8 ready") */}
+                  {item.message && !item.title.includes(item.message) && (
+                    <p className="mt-1 break-words text-sm text-gray-600">{item.message}</p>
+                  )}
+                  {item.timestamp && (
+                    <time dateTime={item.timestamp} className="mt-1 block text-xs text-gray-500">{shortTime(item.timestamp)}</time>
+                  )}
                 </div>
               </div>
             </div>

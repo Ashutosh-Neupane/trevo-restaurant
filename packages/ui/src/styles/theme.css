@@ -299,7 +299,8 @@
     }
     table.responsive-table.compact-rows td[data-label='Course'] {
       grid-column: 1;
-      padding-left: 3rem !important;
+      /* lines up with the dish name: a 40px photo plus the 12px gap beside it */
+      padding-left: 3.25rem !important;
       margin-top: -0.125rem;
     }
     table.responsive-table.compact-rows td[data-label='Actions'] {

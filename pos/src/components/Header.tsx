@@ -114,7 +114,7 @@ const Header = () => {
   return (
     <header className="shrink-0 border-b border-gray-200 bg-white">
       <div className="flex h-14 items-center gap-3 px-3 lg:h-16 lg:px-5">
-        <Link to="/dashboard" className="flex h-11 min-w-11 items-center lg:hidden">
+        <Link to="/dashboard" aria-label="Trevo home" className="flex h-11 min-w-11 items-center lg:hidden">
           <TrevoLogo markOnly />
         </Link>
 
@@ -136,7 +136,8 @@ const Header = () => {
         ) : (
           <h1 className="text-heading hidden text-gray-900 lg:block">{t('footer.dashboard')}</h1>
         )}
-        <div className="hidden flex-1 sm:block" />
+        {/* On the dashboard there is no search box: the spacer keeps the bell and the user menu on the right. */}
+        <div className={location.pathname === '/dashboard' ? 'flex-1' : 'hidden flex-1 sm:block'} />
 
         <div className="flex items-center gap-1 lg:gap-2">
           <NotificationsBell />

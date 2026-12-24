@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Clock, Gift, Percent, Pencil, Plus, Receipt, Repeat, Tag, Trash2, type LucideIcon } from 'lucide-react';
 import { formatCurrency, parseFrappeError } from '@trevo/core';
 import { Badge, Button, Card, EmptyState, Input, Select, SelectItem, SkeletonCard, Switch, showToast } from '@trevo/ui';
@@ -45,14 +45,14 @@ function describe(o: Offer, name: (item: string | null) => string): string {
   }
 }
 
-function when(o: Offer): string {
+function whenParts(o: Offer): string[] {
   const parts: string[] = [];
   if (o.days.length && o.days.length < 7) parts.push(WEEKDAYS.filter((d) => o.days.includes(d)).join(', '));
   if (o.from_time && o.to_time) parts.push(`${o.from_time}–${o.to_time}`);
   if (o.valid_from && o.valid_upto) parts.push(`${o.valid_from} to ${o.valid_upto}`);
   else if (o.valid_upto) parts.push(`until ${o.valid_upto}`);
   else if (o.valid_from) parts.push(`from ${o.valid_from}`);
-  return parts.length ? parts.join(' · ') : 'Every day, all day';
+  return parts.length ? parts : ['Every day, all day'];
 }
 
 function blank(start: Partial<OfferInput> & { kind: OfferKind }): OfferInput {
@@ -477,14 +477,22 @@ export function OffersPage() {
                 {describe(offer, name)}
                 {offer.min_qty > 1 && !FREE.includes(offer.kind) ? `, for ${offer.min_qty} or more` : ''}
               </p>
-              <p className="text-sm text-gray-500">{when(offer)}</p>
+              <p className="text-sm text-gray-500">
+                {/* each part stays on one line, so a date never breaks at its dash */}
+                {whenParts(offer).map((part, i) => (
+                  <React.Fragment key={i}>
+                    {i > 0 && ' · '}
+                    <span className="whitespace-nowrap">{part}</span>
+                  </React.Fragment>
+                ))}
+              </p>
               {offer.coupon && (
                 <p className="text-sm font-semibold text-gray-700">
                   Code <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono">{offer.coupon}</span> · used {offer.coupon_used}
                   {offer.coupon_uses ? ` of ${offer.coupon_uses}` : ' times'}
                 </p>
               )}
-              {offer.dishes.length > 0 && <p className="truncate text-sm text-gray-500">{offer.dishes.map(name).join(', ')}</p>}
+              {offer.dishes.length > 0 && <p className="line-clamp-2 text-sm text-gray-500">{offer.dishes.map(name).join(', ')}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Switch checked={offer.active} disabled={busy === offer.name} onCheckedChange={(v: boolean) => void setActive(offer, v)} aria-label={`${offer.title} on`} />

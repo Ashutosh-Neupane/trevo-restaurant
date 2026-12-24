@@ -39,9 +39,6 @@ export function StockPage() {
 
   return (
     <div className="space-y-5">
-      {branchNote && (
-        <p className="text-sm text-gray-500">Stock is kept branch by branch. Showing <strong>{branchNote}</strong>; pick another branch at the top to see its stock.</p>
-      )}
       <PageHeader
         className="mb-0"
         title="Stock & recipes"
@@ -49,6 +46,10 @@ export function StockPage() {
         actions={bought.length > 0 && <StockHeaderActions dayEnd={!!stock?.day_end_check} onCount={() => setOpen({ kind: 'count' })} onBuy={() => setOpen({ kind: 'buy' })} />}
       />
 
+      {/* under the title, not above it: the page starts with its name */}
+      {branchNote && (
+        <p className="-mt-2 text-sm text-gray-500">Stock is kept branch by branch. Showing <strong>{branchNote}</strong>; pick another branch at the top to see its stock.</p>
+      )}
       {stock && <StockNotices stock={stock} hasBought={bought.length > 0} onCount={() => setOpen({ kind: 'count' })} onSample={() => navigate('/settings/sample')} onPrices={() => setParam({ tab: 'ingredients' })} onRetry={retry} />}
 
       <Tabs value={tab} onValueChange={(v) => setParam({ tab: v })}>

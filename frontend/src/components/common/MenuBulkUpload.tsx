@@ -125,8 +125,9 @@ export function MenuBulkUpload({
               setImportMessage(null);
               setImportError(null);
             }}
-            className="text-muted-foreground hover:text-red-600 p-1 h-auto"
+            className="-my-2 -me-2 h-11 w-11 shrink-0 p-0 text-muted-foreground hover:text-red-600"
             title="Remove File"
+            aria-label="Remove file"
           >
             <X className="w-4 h-4" />
           </Button>

@@ -202,6 +202,7 @@ function IrdReportPage({ report }: { report: IrdReportKey }) {
         isLoading={loading}
         emptyMessage="No bills in this period."
         exportFileName={`ird-${report}`}
+        phoneTitleKey={report === 'materialized' ? 'bill_no' : undefined}
       />
     </div>
   );

@@ -102,6 +102,7 @@ export function RepeatedCustomers() {
             xKey="date"
             yKeys={['new_customers', 'repeat_customers']}
             labels={{ new_customers: 'New Customers', repeat_customers: 'Repeat Customers' }}
+            money={false}
           />
 
           <DataTable exportFileName="repeated-customers" columns={columns} rows={data.rows} isLoading={isLoading} />

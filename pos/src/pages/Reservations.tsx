@@ -48,6 +48,7 @@ import TableReservationCancelDialog from '../components/TableReservationCancelDi
 import TableReservationCompleteDialog from '../components/TableReservationCompleteDialog';
 import TableReservationTimeline from '../components/TableReservationTimeline';
 import { DatePicker } from '../components/DatePicker';
+import { shortRoom, shortTable } from '../kitchen/kitchenUtils';
 
 function formatDateToYYYYMMDD(d: Date): string {
   const year = d.getFullYear();
@@ -423,7 +424,7 @@ export default function Reservations() {
               value={selectedRoom}
               options={[
                 { value: 'all', label: 'All Rooms' },
-                ...rooms.map((r) => ({ value: r.name, label: r.name })),
+                ...rooms.map((r) => ({ value: r.name, label: shortRoom(r.name, branch) })),
               ]}
               placeholder="All Rooms"
               onChange={(_, val) => handleRoomChange(val)}
@@ -437,7 +438,7 @@ export default function Reservations() {
               value={selectedTableFilter}
               options={[
                 { value: 'all', label: 'All Tables' },
-                ...filteredTablesForFilter.map((t) => ({ value: t.name, label: t.name })),
+                ...filteredTablesForFilter.map((t) => ({ value: t.name, label: shortTable(t.name, branch || undefined) })),
               ]}
               placeholder="All Tables"
               onChange={(_, val) => setSelectedTableFilter(val)}
@@ -445,12 +446,14 @@ export default function Reservations() {
             />
           </div>
 
+          {/* Date, status filter and view switch share one row on a phone. */}
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:gap-3">
           {/* Calendar Date / Day Selection Control */}
-          <div className="flex items-center gap-0.5 bg-white border border-gray-200 rounded-lg p-0.5 shadow-2xs">
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-0.5 bg-white border border-gray-200 rounded-lg p-0.5 shadow-2xs sm:flex-none">
             <Button variant="ghost" size="icon"
               type="button"
               onClick={handlePrevDay}
-              className="text-gray-600"
+              className="shrink-0 text-gray-600 max-sm:w-9"
               title="Previous Day"
               aria-label="Previous Day"
             >
@@ -461,7 +464,7 @@ export default function Reservations() {
               id="reservation-date-selector"
               value={formatDateToYYYYMMDD(selectedDate)}
               formatDisplay={() => formatDisplayDate(selectedDate)}
-              buttonClassName="border-0 shadow-none px-2.5 py-1 text-sm font-bold text-gray-800 hover:bg-gray-50 focus:outline-none"
+              buttonClassName="border-0 shadow-none px-1.5 py-1 text-sm font-bold text-gray-800 hover:bg-gray-50 focus:outline-none sm:px-2.5 max-sm:[&>svg]:hidden"
               onChange={(_id, val) => {
                 if (!val) return;
                 const parts = val.split('-');
@@ -478,7 +481,7 @@ export default function Reservations() {
             <Button variant="ghost" size="icon"
               type="button"
               onClick={handleNextDay}
-              className="text-gray-600"
+              className="shrink-0 text-gray-600 max-sm:w-9"
               title="Next Day"
               aria-label="Next Day"
             >
@@ -489,7 +492,7 @@ export default function Reservations() {
           {/* Status Filter Control */}
           <RadixSelect.Root value={selectedStatus} onValueChange={setSelectedStatus}>
             <RadixSelect.Trigger
-              className="inline-flex items-center justify-center p-2 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 rounded-lg border border-gray-200 bg-white text-gray-700 shadow-2xs hover:bg-gray-50 focus:outline-none transition-colors focus-visible:border-primary data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/10 cursor-pointer"
+              className="inline-flex shrink-0 items-center justify-center p-2 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 rounded-lg border border-gray-200 bg-white text-gray-700 shadow-2xs hover:bg-gray-50 focus:outline-none transition-colors focus-visible:border-primary data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/10 cursor-pointer"
               aria-label="Filter by Status"
               title={`Status: ${selectedStatus}`}
             >
@@ -538,7 +541,11 @@ export default function Reservations() {
               { value: 'list', label: <span className="sr-only">List View</span>, icon: <List className="h-4 w-4" /> },
               { value: 'timeline', label: <span className="sr-only">Timeline View</span>, icon: <CalendarClock className="h-4 w-4" /> },
             ]}
+            size="sm"
+            itemClassName="px-3"
+            className="shrink-0"
           />
+          </div>
         </div>
       </div>
 
@@ -589,7 +596,7 @@ export default function Reservations() {
                       <div className="min-w-0">
                         <div className="text-caption text-gray-500">Table</div>
                         <div className="break-words text-lg font-bold leading-tight text-gray-900">
-                          {res.reserved_table}
+                          {shortTable(res.reserved_table, branch || undefined)}
                         </div>
                       </div>
 

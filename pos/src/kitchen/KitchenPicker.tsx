@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Badge, cn, EmptyState, PageHeader, showToast, Skeleton, TrevoLogo } from '@trevo/ui';
 import { ChefHat, ChevronRight } from 'lucide-react';
-import { PREF_KEYS, readPref } from './kitchenUtils';
+import { PREF_KEYS, readPref, shortRoom } from './kitchenUtils';
 import KitchenBoard from './KitchenBoard';
 import KitchenShell from './KitchenShell';
 import { errorText, fetchActiveKots, fetchProductionUnits, kotStartedAt, type Kot, type ProductionUnit } from './api';
@@ -80,6 +80,8 @@ export default function KitchenPicker() {
   if (loading) return <KitchenLoader />;
 
   const now = Date.now();
+  // Drop the branch from the names only when every kitchen is in the same branch, so two branches' "Kitchen" stay apart.
+  const oneBranch = new Set(units.map((u) => u.branch ?? '')).size <= 1;
   return (
     <KitchenShell
       header={
@@ -123,7 +125,7 @@ export default function KitchenPicker() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-heading text-foreground">{u.name}</span>
+                        <span className="text-heading text-foreground" title={u.name}>{oneBranch ? shortRoom(u.name, u.branch) : u.name}</span>
                         {u.name === last && <Badge variant="success">Last used</Badge>}
                       </span>
                       <span className="mt-0.5 block text-body text-muted-foreground">

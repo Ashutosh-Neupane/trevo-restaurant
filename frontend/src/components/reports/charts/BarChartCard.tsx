@@ -41,7 +41,7 @@ interface BarChartContentsProps {
 }
 
 const LazyBarChart = lazy(async () => {
-  const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = await import("recharts");
+  const { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } = await import("recharts");
   return {
     default: function BarChartContents({
       width,
@@ -54,13 +54,24 @@ const LazyBarChart = lazy(async () => {
       formatAxis,
       formatValue,
     }: BarChartContentsProps) {
+      // Phones, horizontal bars: the name goes on its own line above each bar at full width,
+      // instead of a narrow axis column that cuts it to "Grilled Che…".
+      const namesAbove = horizontal && phone;
+      const nameAbove = (p: { x?: number | string; y?: number | string; value?: number | string }) => {
+        const name = String(p.value ?? "");
+        return (
+          <text x={Number(p.x)} y={Number(p.y) - 6} fontSize={12} fill="hsl(var(--foreground))">
+            {name.length > 40 ? `${name.slice(0, 39)}…` : name}
+          </text>
+        );
+      };
       return (
         <BarChart
           width={width}
           height={height}
           data={data}
           layout={horizontal ? "vertical" : "horizontal"}
-          margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+          margin={{ top: namesAbove ? 20 : 8, right: 12, bottom: 0, left: 0 }}
         >
           <CartesianGrid vertical={horizontal} horizontal={!horizontal} strokeDasharray="3 3" />
           <XAxis
@@ -74,6 +85,7 @@ const LazyBarChart = lazy(async () => {
             interval="preserveStartEnd"
           />
           <YAxis
+            hide={namesAbove}
             type={horizontal ? "category" : "number"}
             dataKey={horizontal ? xKey : undefined}
             tickFormatter={horizontal
@@ -91,9 +103,11 @@ const LazyBarChart = lazy(async () => {
               dataKey={key}
               fill={`var(--color-${key})`}
               radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
-              maxBarSize={horizontal ? 22 : 48}
+              maxBarSize={namesAbove ? 16 : horizontal ? 22 : 48}
               isAnimationActive={false}
-            />
+            >
+              {namesAbove && key === yKeys[0] && <LabelList dataKey={xKey} content={nameAbove} />}
+            </Bar>
           ))}
         </BarChart>
       );
@@ -118,7 +132,7 @@ export function BarChartCard({
   );
   const fmtAxis = (v: number) => (money ? formatCompactCurrency(v) : String(v));
   const fmtValue = (v: number | string) => (money ? formatCurrency(Number(v)) : String(v));
-  const h = height ?? (horizontal ? Math.max(220, data.length * (phone ? 32 : 36) + 24) : phone ? 220 : 280);
+  const h = height ?? (horizontal ? Math.max(220, data.length * (phone ? 46 : 36) + 24) : phone ? 220 : 280);
 
   return (
     <Card padding="none" className="enter-fade rounded-xl shadow-xs">

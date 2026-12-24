@@ -1903,6 +1903,9 @@ def captain_transfer(currentCaptain, newCaptain, invoice):
     pos_invoice.save()
 
 
+MAX_REASON = 140  # cancel_reason is a Data field
+
+
 @frappe.whitelist(methods=["POST"])
 def cancel_order(invoice_id, reason):
     """Cancel an unpaid order. A paid bill is never cancelled here: it is refunded
@@ -1912,8 +1915,8 @@ def cancel_order(invoice_id, reason):
     reason = reason.strip() if isinstance(reason, str) else ""
     if not reason:
         frappe.throw(_("Type why the order is cancelled."))
-    if len(reason) > 140:
-        frappe.throw(_("The reason must be 140 characters or less."))
+    if len(reason) > MAX_REASON:
+        frappe.throw(_("The reason must be {0} characters or less.").format(MAX_REASON))
 
     # Lock the order first: a payment at the same moment waits, then sees it cancelled (and the other way round).
     state = frappe.db.get_value("POS Invoice", invoice_id, "docstatus", for_update=True)
@@ -2023,7 +2026,8 @@ def clear_table(table, reason=None):
     table_doc = frappe.db.get_value("Trevo Table", table, ["name", "branch", "occupied"], as_dict=True, for_update=True)
     if not table_doc:
         frappe.throw(_("This table no longer exists."))
-    if frappe.session.user != "Administrator" and table_doc.branch not in _my_branches():
+    mine = None if frappe.session.user == "Administrator" else _my_branches()
+    if mine is not None and table_doc.branch not in mine:
         frappe.throw(_("You are not allowed to clear a table of another branch."), frappe.PermissionError)
 
     tables = _get_table_group(table)
@@ -2037,8 +2041,8 @@ def clear_table(table, reason=None):
             orders.append(frappe.get_doc("POS Invoice", name))
 
     reason = reason.strip() if isinstance(reason, str) else ""
-    if len(reason) > 140:
-        frappe.throw(_("The reason must be 140 characters or less."))
+    if len(reason) > MAX_REASON:
+        frappe.throw(_("The reason must be {0} characters or less.").format(MAX_REASON))
     with_dishes = [o for o in orders if o.get("items")]
     if with_dishes and not reason:
         frappe.throw(_("Type why this table is cleared."))
@@ -2055,7 +2059,7 @@ def clear_table(table, reason=None):
         )
 
     for order in orders:
-        if frappe.session.user != "Administrator" and order.branch not in _my_branches():
+        if mine is not None and order.branch not in mine:
             frappe.throw(_("You are not allowed to clear an order of another branch."), frappe.PermissionError)
     for order in orders:
         _cancel_unpaid_order(order, reason, tell_kitchen=order.name in sent)

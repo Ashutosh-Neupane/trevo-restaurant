@@ -15,6 +15,8 @@ import {
   CheckCircle2,
   Lock,
   Wallet,
+  TrendingDown,
+  BarChart3,
 } from 'lucide-react';
 import { Button, cn, Skeleton } from '@trevo/ui';
 import { formatCurrency, call } from '@trevo/core';
@@ -29,6 +31,11 @@ function shortTable(name: string, all: string[]): string {
   const prefix = space > 0 ? name.slice(0, space + 1) : '';
   const short = prefix && all.every((t) => t.startsWith(prefix)) ? name.slice(prefix.length) : name;
   return short.length > 8 ? `${short.slice(0, 7)}…` : short;
+}
+
+/** "Nepal Street T2: Momo ready" → "T2: Momo ready": the branch is already known on this screen. */
+function dropBranch(text: string, branch?: string): string {
+  return branch && text.startsWith(`${branch} `) ? text.slice(branch.length + 1) : text;
 }
 
 interface DashboardStats {
@@ -426,11 +433,13 @@ export default function Dashboard() {
                     </span>
                   ))}
                 </div>
-                <div className="flex h-28 items-end gap-2 overflow-x-auto border-b border-gray-200 pb-2">
+                {/* Bars and table names scroll together, so a name always sits under its own bar. */}
+                <div className="overflow-x-auto">
+                <div className="flex h-28 w-max min-w-full items-end gap-2 border-b border-gray-200 pb-2">
                   {serviceLine.data.map((row, i) => {
                     const h = row.minutes !== null ? Math.max(6, (row.minutes / maxMinutes) * 100) : 6;
                     return (
-                      <div key={row.table} className="flex h-full min-w-10 flex-col items-center justify-end">
+                      <div key={row.table} className="flex h-full w-10 shrink-0 flex-col items-center justify-end">
                         {row.minutes !== null && <span className="mb-1 text-caption tabular-nums text-gray-600" title={`${row.minutes} minutes`}>{shortMinutes(row.minutes)}</span>}
                         <div
                           className={cn('animate-grow-y w-7 rounded-t-md transition-colors duration-200', STAGE_COLOR[row.stage])}
@@ -440,18 +449,19 @@ export default function Dashboard() {
                     );
                   })}
                 </div>
-                <div className="flex gap-2 overflow-x-auto pt-1">
+                <div className="flex w-max min-w-full gap-2 pt-1">
                   {serviceLine.data.map((row) => (
-                    <span key={row.table} className="min-w-10 text-center text-caption text-gray-600" title={row.table}>
+                    <span key={row.table} className="w-10 shrink-0 text-center text-caption text-gray-600" title={row.table}>
                       {shortTable(row.table, serviceLine.data.map((r) => r.table))}
                     </span>
                   ))}
+                </div>
                 </div>
               </>
             )}
           </SectionCard>
 
-          <SectionCard title="This shift vs usual">
+          <SectionCard title="This shift vs usual" icon={BarChart3}>
             {metrics.error ? (
               <Failed />
             ) : metrics.loading ? (
@@ -464,8 +474,8 @@ export default function Dashboard() {
                 const salesDelta = pctDelta(shift.sales, baseline.median_sales);
                 return (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Metric label="Sales" value={formatCurrency(shift.sales)} sub={baseline.sample_days > 0 && salesDelta !== null ? `${salesDelta >= 0 ? '+' : ''}${salesDelta}% vs ${formatCurrency(baseline.median_sales)}` : undefined} good={(salesDelta ?? 0) >= 0} />
-                    <Metric label="Covers" value={String(shift.covers)} sub={baseline.sample_days > 0 ? `${shift.covers - baseline.median_covers >= 0 ? '+' : ''}${shift.covers - baseline.median_covers} vs ${baseline.median_covers}` : undefined} good={shift.covers >= baseline.median_covers} />
+                    <Metric label="Sales" value={formatCurrency(shift.sales)} delta={baseline.sample_days > 0 && salesDelta !== null ? `${salesDelta >= 0 ? '+' : ''}${salesDelta}%` : undefined} usual={formatCurrency(baseline.median_sales)} good={(salesDelta ?? 0) >= 0} />
+                    <Metric label="Covers" value={String(shift.covers)} delta={baseline.sample_days > 0 ? `${shift.covers - baseline.median_covers >= 0 ? '+' : ''}${shift.covers - baseline.median_covers}` : undefined} usual={String(baseline.median_covers)} good={shift.covers >= baseline.median_covers} />
                     <Metric label="Per cover" value={formatCurrency(shift.avg_per_cover)} />
                     <Metric label="Ticket time" value={shift.avg_ticket_minutes !== null ? `${shift.avg_ticket_minutes} min` : '—'} />
                   </div>
@@ -511,7 +521,7 @@ export default function Dashboard() {
             )}
           </SectionCard>
 
-          <SectionCard title="Running low">
+          <SectionCard title="Running low" icon={TrendingDown}>
             {runningLow.error ? (
               <Failed />
             ) : runningLow.loading ? (
@@ -547,7 +557,7 @@ export default function Dashboard() {
               <ul className="divide-y divide-gray-100">
                 {notifications.data.map((n) => (
                   <li key={n.name} className="flex items-start justify-between gap-3 py-2">
-                    <p className="min-w-0 break-words text-sm text-gray-700">{n.subject.replace(/<[^>]*>/g, '')}</p>
+                    <p className="min-w-0 break-words text-sm text-gray-700">{dropBranch(n.subject.replace(/<[^>]*>/g, ''), branch)}</p>
                     <span className="shrink-0 whitespace-nowrap text-caption text-gray-500">{getRelativeTime(n.creation)}</span>
                   </li>
                 ))}
@@ -576,12 +586,18 @@ export default function Dashboard() {
   );
 }
 
-function Metric({ label, value, sub, good }: { label: string; value: string; sub?: string; good?: boolean }) {
+/** A shift number; "delta" is the change against the usual day, shown with "vs <usual>" kept together on its own when it has to wrap. */
+function Metric({ label, value, delta, usual, good }: { label: string; value: string; delta?: string; usual?: string; good?: boolean }) {
   return (
-    <div className="rounded-lg bg-gray-50 p-3">
+    <div className="min-w-0 rounded-lg bg-gray-50 p-3">
       <p className="text-caption text-gray-500">{label}</p>
-      <p className="text-heading font-bold tabular-nums text-gray-900">{value}</p>
-      {sub && <p className={cn('mt-0.5 text-caption tabular-nums', good ? 'text-emerald-700' : 'text-red-600')}>{sub}</p>}
+      <p className="truncate text-heading font-bold tabular-nums text-gray-900">{value}</p>
+      {delta && (
+        <p className="mt-0.5 text-caption tabular-nums leading-snug">
+          <span className={cn('font-semibold', good ? 'text-emerald-700' : 'text-red-600')}>{delta}</span>{' '}
+          <span className="whitespace-nowrap text-gray-500">vs {usual}</span>
+        </p>
+      )}
     </div>
   );
 }

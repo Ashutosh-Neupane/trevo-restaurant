@@ -26,6 +26,18 @@ interface RestaurantQR {
   tables: TableQR[];
 }
 
+const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
+/** "T1" for "Cafe Patan T1" and "Main" for "Cafe Patan Main": the branch is the section heading already. */
+function withoutBranch(name: string, ...branches: (string | null | undefined)[]): string {
+  for (const b of branches) {
+    if (!b) continue;
+    if (name.startsWith(`${b} `) && name.length > b.length + 1) return name.slice(b.length + 1);
+    if (name.endsWith(` - ${b}`) && name.length > b.length + 3) return name.slice(0, -(b.length + 3));
+  }
+  return name;
+}
+
 const QR_OPTIONS = { width: 480, margin: 1, color: { dark: '#064e3b', light: '#ffffff' } };
 
 function useQR(text: string) {
@@ -193,9 +205,10 @@ function RestaurantQRs({
               </h3>
               <p className="mt-1 text-sm text-gray-500">Guests scan to see dishes, photos and prices. View only.</p>
             </div>
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-600">
+            <label className="flex shrink-0 items-center gap-2 text-sm font-medium text-gray-600">
               {r.public_menu ? 'On' : 'Off'}
               <Switch
+                aria-label={`Digital menu for ${r.name}`}
                 checked={!!r.public_menu}
                 disabled={busy === `pub-${r.name}`}
                 onCheckedChange={(v: boolean) =>
@@ -213,10 +226,11 @@ function RestaurantQRs({
               </label>
               <div className="flex gap-2">
                 <Input
+                  className="min-w-0 flex-1"
                   id={`tagline-${slug}`}
                   value={tagline}
                   maxLength={140}
-                  placeholder="e.g. Fresh momos since 2010"
+                  placeholder="e.g. Momos since 2010"
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTagline(e.target.value)}
                 />
                 <Button
@@ -278,12 +292,13 @@ function RestaurantQRs({
             )}
           </div>
 
-          <div className={`enter-list mt-4 grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto transition-opacity lg:max-h-none lg:overflow-visible duration-200 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 ${r.public_menu ? '' : 'opacity-40'}`}>
-            {r.tables.map((t) => (
+          <div className={`enter-list mt-4 grid grid-cols-2 gap-3 transition-opacity sm:max-h-[28rem] sm:overflow-y-auto lg:max-h-none lg:overflow-visible duration-200 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 ${r.public_menu ? '' : 'opacity-40'}`}>
+            {[...r.tables].sort((a, b) => natural(withoutBranch(a.name, r.branch, r.name), withoutBranch(b.name, r.branch, r.name))).map((t) => (
               <QRTile
                 key={t.name}
-                title={t.name}
-                subtitle={[t.restaurant_room, t.no_of_seats ? `${t.no_of_seats} seats` : null].filter(Boolean).join(' · ')}
+                title={withoutBranch(t.name, r.branch, r.name)}
+                fullName={t.name}
+                subtitle={[t.restaurant_room && withoutBranch(t.restaurant_room, r.branch, r.name), t.no_of_seats ? `${t.no_of_seats} seats` : null].filter(Boolean).join(' · ')}
                 url={t.url}
                 file={`${slug}-table-${t.name}`}
               />
@@ -298,16 +313,17 @@ function RestaurantQRs({
   );
 }
 
-function QRTile({ title, subtitle, url, file }: { title: string; subtitle: string; url: string; file: string }) {
+function QRTile({ title, fullName, subtitle, url, file }: { title: string; fullName: string; subtitle: string; url: string; file: string }) {
   return (
     <div className="flex flex-col rounded-xl border border-border bg-white p-2.5 text-center transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-sm">
       <QRImage text={url} className="mx-auto aspect-square w-full" />
-      <p className="mt-1.5 line-clamp-2 break-words text-sm font-semibold leading-5 text-gray-900" title={title}>
+      <p className="mt-1.5 line-clamp-2 break-words text-sm font-semibold leading-5 text-gray-900" title={fullName}>
         {title}
       </p>
       <p className="line-clamp-2 text-sm leading-5 text-gray-500" title={subtitle || undefined}>{subtitle || ' '}</p>
       <Button type="button" variant="ghost" size="sm" onClick={() => downloadQR(url, file)} className="mt-1.5 w-full text-primary-700 hover:text-primary-700">
         Download
+        <span className="sr-only"> {fullName}</span>
       </Button>
     </div>
   );
