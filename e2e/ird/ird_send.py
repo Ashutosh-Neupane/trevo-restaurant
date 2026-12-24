@@ -4,6 +4,12 @@ Run on the throw-away copy (it changes CBMS Setting there):
   docker exec -i -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/python -W ignore - A < e2e/ird/ird_send.py
 Login A = the IRD sample login (Test_CBMS / test@321), login B = 999999999 / 999999999. Seller PAN is 999999999 in both.
 Every bill is invented here: customer "IRD Test Customer", numbers TRVTEST<time><n>, so nothing from a real day is sent.
+
+The owner asked for at most 1-2 bills per check, so by default ONE bill is sent. Arguments after the login:
+  <n>      bills to send, 1 or 2 (default 1)
+  return   also send a credit note against the first bill (it counts as a bill: n + 1 must stay <= 2)
+  repeat   send the first bill again, to see the IRD answer 101 "already exists" (no new bill)
+e.g. "- A" (one bill), "- A 1 return", "- B 2".
 """
 import sys
 import time
@@ -13,7 +19,11 @@ from frappe.utils import flt, today
 
 SITE = "trevo-e2e.localhost"
 LOGINS = {"A": ("Test_CBMS", "test@321"), "B": ("999999999", "999999999")}
-which = (sys.argv[1] if len(sys.argv) > 1 else "A").upper()
+args = sys.argv[1:]
+which = (args[0] if args else "A").upper()
+count = next((int(a) for a in args[1:] if a.isdigit()), 1)
+with_return, with_repeat = "return" in args, "repeat" in args
+assert 1 <= count <= 2 and count + with_return <= 2, "at most 2 bills per check (the owner's limit)"
 assert SITE.startswith("trevo-e2e"), "copy only"
 
 frappe.init(SITE, sites_path=".")
@@ -60,7 +70,9 @@ def last_log(name):
     return row[0] if row else None
 
 
-bills = {"plain": make_bill(1, 100), "with buyer PAN": make_bill(2, 250.5, "123456789"), "second plain": make_bill(3, 75)}
+bills = {"plain": make_bill(1, 100)}
+if count == 2:
+    bills["with buyer PAN"] = make_bill(2, 250.5, "123456789")
 ok = True
 for label, name in bills.items():
     inv = frappe.get_doc("Sales Invoice", name)
@@ -73,27 +85,29 @@ for label, name in bills.items():
     ok &= frappe.db.get_value("Sales Invoice", name, "custom_cbms_status") == "Success"
 
 # the same bill again must be safe: either we skip it (already Success) or the IRD answers 101 (already exists)
-name = bills["plain"]
-frappe.db.set_value("Sales Invoice", name, "custom_cbms_status", None)
-cbms.post_invoice(name)
-frappe.db.commit()
-print(f"[sent again] {name}  ->  {result(name)}   IRD said: {last_log(name)['response']}")
-ok &= frappe.db.get_value("Sales Invoice", name, "custom_cbms_status") == "Success"
+if with_repeat:
+    name = bills["plain"]
+    frappe.db.set_value("Sales Invoice", name, "custom_cbms_status", None)
+    cbms.post_invoice(name)
+    frappe.db.commit()
+    print(f"[sent again] {name}  ->  {result(name)}   IRD said: {last_log(name)['response']}")
+    ok &= frappe.db.get_value("Sales Invoice", name, "custom_cbms_status") == "Success"
 
 # a credit note against the first bill
-from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return  # noqa: E402
+if with_return:
+    from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return  # noqa: E402
 
-cn = make_sales_return(bills["plain"])
-cn.custom_return_reason = "Wrong Details Entered"
-cn.insert(ignore_permissions=True)
-cn.submit()
-cn_name = f"TRVTEST{stamp}C1"
-frappe.rename_doc("Sales Invoice", cn.name, cn_name, force=True)
-frappe.db.commit()
-cbms.post_return(cn_name)
-frappe.db.commit()
-print(f"[credit note] {cn_name} against {bills['plain']}  ->  {result(cn_name)}")
-print(f"     IRD said: {last_log(cn_name)['response']}")
-ok &= frappe.db.get_value("Sales Invoice", cn_name, "custom_cbms_status") == "Success"
+    cn = make_sales_return(bills["plain"])
+    cn.custom_return_reason = "Wrong Details Entered"
+    cn.insert(ignore_permissions=True)
+    cn.submit()
+    cn_name = f"TRVTEST{stamp}C1"
+    frappe.rename_doc("Sales Invoice", cn.name, cn_name, force=True)
+    frappe.db.commit()
+    cbms.post_return(cn_name)
+    frappe.db.commit()
+    print(f"[credit note] {cn_name} against {bills['plain']}  ->  {result(cn_name)}")
+    print(f"     IRD said: {last_log(cn_name)['response']}")
+    ok &= frappe.db.get_value("Sales Invoice", cn_name, "custom_cbms_status") == "Success"
 print("RESULT:", "ALL ACCEPTED" if ok else "SOMETHING WAS REFUSED")
 frappe.destroy()
