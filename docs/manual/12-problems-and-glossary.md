@@ -9,7 +9,7 @@
 | **Access Denied. You need the Restaurant Manager role** (manager app) | A cashier, waiter or cook opened `/trevo`. Managers and owners (Trevo Admin or System Manager) get in | Use the POS at `/pos`, or ask the owner for a manager role |
 | **Cannot open the POS: You are not added to any branch yet** | The person is not listed as staff of any branch (an owner on a site with one branch is let in anyway) | The owner adds them under Staff, with a branch |
 | **Item ... cannot be more than 1000 on one line** | A typo, or a quantity above the limit | Enter the right quantity (split a very large order into lines) |
-| **Close old session** | Yesterday's POS session is still open | A manager closes it (count the cash), then opens today's |
+| **A session from an earlier day is still open** | Yesterday's POS session was never closed. ERPNext refuses orders on it | The person who opened it, a manager or the owner taps **Close old session**, counts the cash, then opens today's. (Before 24 Dec 2026 the person who opened it was wrongly told to ask a manager.) |
 | A dish never reaches the kitchen (the waiter saw a yellow note naming it) | Its item group belongs to no kitchen and it has no kitchen station | Settings → Kitchens & printers → **Fix these dishes**, or Menu → the dish → **Kitchen station** |
 | The table is still **occupied** after payment | A merged group or another unpaid order still holds it | Check Orders for another open bill on that table or its merged tables |
 | **Not enough money** | Payments add up to less than the bill | Take the rest, or for a named guest switch on Pay later |
