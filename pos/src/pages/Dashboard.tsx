@@ -222,7 +222,8 @@ export default function Dashboard() {
       .then(async (session) => {
         if (!live) return;
         if (!session) return setTill(null);
-        const summary = await getClosingSummary(session.name).catch(() => null);
+        // the money summary is for those who may close the till; the server refuses it to the others
+        const summary = session.can_close ? await getClosingSummary(session.name).catch(() => null) : null;
         if (live) setTill({ session, summary });
       })
       .catch(() => live && setTill(null));
