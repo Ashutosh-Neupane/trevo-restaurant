@@ -815,6 +815,7 @@ const TableView = () => {
             <Button variant="outline" size="sm"
               type="button"
               onClick={handleLayoutView}
+              aria-label={t('tables.layout_view')}
               className="shrink-0 gap-2 [@media(pointer:coarse)]:min-w-11"
             >
               <Layout className="h-4 w-4" />

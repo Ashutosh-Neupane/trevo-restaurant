@@ -71,7 +71,7 @@ const w = await as('waiter', PHONE);
 await step('tables', async () => { await w.page.goto(B + '/pos/tables'); await settle(w.page, 2500); await shot(w.page, 'waiter-tables'); });
 await step('order', async () => {
   const p = w.page;
-  await p.getByText('Nepal Street T1', { exact: true }).click(); await settle(p, 1800); await shot(p, 'waiter-menu');
+  await p.getByRole('button', { name: /^Table Nepal Street T1,/ }).click(); await settle(p, 1800); await shot(p, 'waiter-menu');
   await p.getByRole('button', { name: 'Add Buff Steam Momo' }).click(); await settle(p, 900);
   const add = p.getByRole('button', { name: 'Add to Order' }); if (await add.count()) await add.click();
   await settle(p, 900);
@@ -96,7 +96,7 @@ const c = await as('cashier', DESK);
 await step('orders', async () => { const p = c.page; await p.goto(B + '/pos/orders'); await settle(p, 2500); await shot(p, 'cashier-orders'); });
 await step('pay', async () => {
   const p = c.page;
-  await p.getByText('Table Nepal Street T1').first().click(); await settle(p, 2000); await shot(p, 'cashier-bill');
+  await p.getByText(/Table (Nepal Street )?T1\b/).first().click(); await settle(p, 2000); await shot(p, 'cashier-bill');
   await p.getByRole('button', { name: 'Payment', exact: true }).click(); await settle(p, 1500); await shot(p, 'cashier-payment');
   await p.locator('[role=dialog]').last().getByRole('button', { name: /^Pay / }).click(); await settle(p, 6000); await shot(p, 'cashier-paid');
 });

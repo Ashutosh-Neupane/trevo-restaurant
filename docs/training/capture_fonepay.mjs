@@ -45,7 +45,7 @@ await step('fonepay-settings', async () => {
 // A bill on table T1, then the payment screen with the pretend Fonepay.
 await step('fonepay-order', async () => {
   await p.goto(B + '/pos/tables'); await settle(2500);
-  await p.getByText('Nepal Street T1', { exact: true }).click(); await settle(1500);
+  await p.getByRole('button', { name: /^Table Nepal Street T1,/ }).click(); await settle(1500);
   await p.getByRole('button', { name: /^(Add )?Buff Steam Momo/ }).first().click(); await settle(800);
   const add = p.getByRole('button', { name: 'Add to Order' }); if (await add.count()) await add.click(); await settle(800);
   const v = p.getByRole('button', { name: /View$/ }); if (await v.count()) await v.click(); await settle(800);
@@ -60,7 +60,7 @@ await p.route('**/api/method/trevo.trevo.api.trevo_fonepay.cancel_qr', (r) => r.
 
 await step('fonepay-payment', async () => {
   await p.goto(B + '/pos/orders'); await settle(2500);
-  await p.getByText('Table Nepal Street T1').first().click(); await settle(2000);
+  await p.getByText(/Table (Nepal Street )?T1\b/).first().click(); await settle(2000);
   await p.getByRole('button', { name: 'Payment', exact: true }).click(); await settle(1500);
   const dlg = p.locator('[role=dialog]').last();
   if (!(await dlg.getByLabel(/fonepay/i).count())) {

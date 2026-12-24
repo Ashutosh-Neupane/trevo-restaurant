@@ -76,14 +76,14 @@ test.describe.serial('a day with three staff', () => {
     }
     await page.goto('/pos/tables');
     await settle(page, 2000);
-    await expect(page.getByText('Nepal Street T1', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Table Nepal Street T1,/ })).toBeVisible();
   });
 
   test('waiter Sita takes an order on her phone', async ({ browser }) => {
     const { page } = await as(browser, STAFF.waiter.email, SECRET, true);
     await page.goto('/pos/tables');
     await settle(page, 2000);
-    await page.getByText('Nepal Street T1', { exact: true }).click();
+    await page.getByRole('button', { name: /^Table Nepal Street T1,/ }).click();
     await settle(page, 1500);
     await page.getByRole('button', { name: 'Add Buff Steam Momo' }).click();
     await settle(page, 800);
@@ -113,7 +113,7 @@ test.describe.serial('a day with three staff', () => {
     const { ctx, page } = await as(browser, STAFF.cashier.email, SECRET);
     await page.goto('/pos/orders');
     await settle(page, 2500);
-    await page.getByText('Table Nepal Street T1').first().click();
+    await page.getByText(/Table (Nepal Street )?T1\b/).first().click();
     await settle(page, 2000);
     await page.getByRole('button', { name: 'Payment', exact: true }).click();
     await settle(page, 1500);

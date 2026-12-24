@@ -397,7 +397,7 @@
     "editing_layout_hint_title": "Editing Layout",
     "drag_tables_hint": "• Drag tables to reposition",
     "autosave_hint": "• Changes autosave",
-    "zoom_pan_hint": "Use Scroll to zoom • Drag background to pan",
+    "zoom_pan_hint": "Scroll to zoom • drag the background to move",
     "table_actions": "Table actions",
     "merge_tables": "Merge tables",
     "merge_with": "Merge with {{table}}",
@@ -437,7 +437,8 @@
     "no_destination_tables": "No vacant tables available in this branch",
     "transfer_not_for_merged": "Table transfer is not allowed for merged tables. Unmerge first.",
     "order_already_billed": "This order has already been billed",
-    "no_captains_found": "No captains found"
+    "no_captains_found": "No captains found",
+    "zoom_pan_hint_touch": "Use + and − to zoom • drag with a finger to move"
   },
   "bill_split": {
     "split_bill": "Split bill",

@@ -1,4 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import { usePOSStore } from '../store/pos-store';
+import { shortRoom, shortTable } from '../kitchen/kitchenUtils';
 import { CreditCard as Edit3, Save, Users, Move, X, Grid3x3 as Grid3X3, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { cn } from '@trevo/ui';
 import { formatInvoiceTime } from '@trevo/core';
@@ -20,6 +22,8 @@ interface Props {
 
 const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRefresh }) => {
   const isRTL = document.dir === 'rtl';
+  const branch = usePOSStore((s) => s.posProfile?.branch) ?? undefined;
+  const isTouch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
   const [isEditMode, setIsEditMode] = useState(false);
 
   // Local state for optimistic updates
@@ -83,13 +87,39 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
     }
   };
 
+  // Show every table on screen: the zoom and position that fit the plan into the canvas (never above 100%).
+  const fitToView = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || tablesWithPosition.length === 0) return;
+    const { width: W, height: H } = canvas.getBoundingClientRect();
+    if (!W || !H) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const tb of tablesWithPosition) {
+      const d = getTableDimensions(tb.table_shape, tb.no_of_seats);
+      minX = Math.min(minX, tb.x); minY = Math.min(minY, tb.y);
+      maxX = Math.max(maxX, tb.x + d.width); maxY = Math.max(maxY, tb.y + d.height);
+    }
+    const pad = { left: 72, top: 16, right: 16, bottom: 56 }; // room for the zoom buttons and the hint
+    // never below 60%: names must stay readable on a phone; what does not fit is a finger-drag away
+    const z = Math.max(0.6, Math.min(1, (W - pad.left - pad.right) / (maxX - minX), (H - pad.top - pad.bottom) / (maxY - minY)));
+    setZoom(z);
+    setPanOffset({ x: pad.left - minX * z, y: pad.top - minY * z });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tablesWithPosition]);
+
+  // Fit once when the room's tables arrive (not while editing: a dragged table must not move the view).
+  const fittedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (tablesWithPosition.length && fittedFor.current !== selectedRoom) {
+      fittedFor.current = selectedRoom;
+      fitToView();
+    }
+  }, [tablesWithPosition, selectedRoom, fitToView]);
+
   // Zoom functionality (simple scale)
   const handleZoomIn = () => setZoom(prev => Math.min(prev + 0.1, 3));
   const handleZoomOut = () => setZoom(prev => Math.max(prev - 0.1, 0.3));
-  const handleResetZoom = () => {
-    setZoom(1);
-    setPanOffset({ x: 0, y: 0 });
-  };
+  const handleResetZoom = () => fitToView();
 
   // Mouse wheel zoom (simple scale)
   const handleWheel = useCallback((e: WheelEvent) => {
@@ -113,14 +143,14 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
   }, [handleWheel]);
 
   // Pan functionality
-  const handleCanvasMouseDown = (e: React.MouseEvent) => {
+  const handleCanvasMouseDown = (e: React.PointerEvent) => {
     // Start panning if we clicked on the background (wrapper or outer container)
     // Tables stop propagation, so if we get here, it's safe to pan
     setIsPanning(true);
     setPanStart({ x: e.clientX - panOffset.x, y: e.clientY - panOffset.y });
   };
 
-  const handleCanvasMouseMove = (e: React.MouseEvent) => {
+  const handleCanvasMouseMove = (e: React.PointerEvent) => {
     if (isPanning) {
       setPanOffset({
         x: e.clientX - panStart.x,
@@ -185,7 +215,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
     return occupied ? TABLE_STATE_STYLES.occupied : TABLE_STATE_STYLES.available;
   };
 
-  const handleMouseDown = (e: React.MouseEvent, table: typeof tablesWithPosition[0]) => {
+  const handleMouseDown = (e: React.PointerEvent, table: typeof tablesWithPosition[0]) => {
     e.stopPropagation();
 
     setSelectedTable(table.name);
@@ -244,8 +274,6 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
       top: table.y,
       width: dimensions.width,
       height: dimensions.height,
-      transform: `scale(${zoom})`,
-      transformOrigin: 'top left',
     };
 
     const shapeLower = table.table_shape?.toLowerCase();
@@ -261,10 +289,10 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
       <div
         className={cn(baseClasses, roundedClass)}
         style={style}
-        onMouseDown={(e) => handleMouseDown(e, table)}
+        onPointerDown={(e) => handleMouseDown(e, table)}
       >
         <div className="text-center p-1 overflow-hidden pointer-events-none">
-          <div className="font-bold truncate px-1">{table.name}</div>
+          <div className="font-bold truncate px-1" title={table.name}>{shortTable(table.name, branch)}</div>
           <div className="text-[10px] flex items-center justify-center gap-1 opacity-80">
             <Users className="w-3 h-3" />
             {table.no_of_seats || '-'}
@@ -329,9 +357,9 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
   return (
     <div className="flex flex-col h-full bg-gray-50">
       {/* Header Controls */}
-      <div className="bg-white border-b border-gray-200 p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+      <div className="bg-white border-b border-gray-200 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-3">
             <Button
               onClick={onBackToGrid}
               variant="outline"
@@ -340,7 +368,9 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
               <Grid3X3 className="w-4 h-4" />
               {t('tables.grid_view')}
             </Button>
-            <h2 className="text-lg font-semibold">{selectedRoom} <span className="text-gray-400 mx-2">|</span> {t('tables.layout')}</h2>
+            <h2 className="min-w-0 truncate text-base font-semibold sm:text-lg" title={selectedRoom}>
+              {shortRoom(selectedRoom, branch)} <span className="font-normal text-gray-500">· {t('tables.layout')}</span>
+            </h2>
           </div>
           <div className="flex items-center gap-2">
             {/* Edit Mode Toggle */}
@@ -412,14 +442,14 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             </div>
           ) : (
             <div className="bg-white/80 backdrop-blur border border-gray-200 rounded-lg p-2 text-xs text-gray-500 shadow-sm">
-              {t('tables.zoom_pan_hint')}
+              {isTouch ? t('tables.zoom_pan_hint_touch') : t('tables.zoom_pan_hint')}
             </div>
           )}
         </div>
 
         <div
           ref={canvasRef}
-          className="w-full h-full relative bg-white overflow-hidden cursor-grab active:cursor-grabbing"
+          className="w-full h-full relative bg-white overflow-hidden cursor-grab touch-none select-none active:cursor-grabbing"
           style={{
             backgroundImage: `
               linear-gradient(to right, hsl(var(--gray-200)) 1px, transparent 1px),
@@ -428,15 +458,17 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             backgroundSize: `${20 * zoom}px ${20 * zoom}px`,
             backgroundPosition: `${panOffset.x}px ${panOffset.y}px`
           }}
-          onMouseDown={handleCanvasMouseDown}
-          onMouseMove={handleCanvasMouseMove}
-          onMouseUp={handleCanvasMouseUp}
-          onMouseLeave={handleCanvasMouseUp}
+          onPointerDown={handleCanvasMouseDown}
+          onPointerMove={handleCanvasMouseMove}
+          onPointerUp={handleCanvasMouseUp}
+          onPointerCancel={handleCanvasMouseUp}
+          onPointerLeave={handleCanvasMouseUp}
         >
           {/* Tables Container with Transform */}
           <div
             style={{
-              transform: `translate(${panOffset.x}px, ${panOffset.y}px)`,
+              // the whole plan scales together, so tables keep their places and gaps at any zoom
+              transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoom})`,
               transformOrigin: 'top left'
             }}
           >
