@@ -7,6 +7,7 @@ import { dismissAlertsForKot } from '../lib/kot-alerts';
 import { setTableOpenForGuests, useGuestOrders } from '../lib/guest-orders';
 import GuestOrdersPanel from '../components/GuestOrdersPanel';
 import { usePOSStore } from '../store/pos-store';
+import { shortRoom, shortTable } from '../kitchen/kitchenUtils';
 import { useRootStore } from '../store/root-store';
 import {
   getRooms,
@@ -49,7 +50,7 @@ const TableView = () => {
   const [searchParams] = useSearchParams();
   const highlightParam = searchParams.get('highlight') || '';
   const highlighted = useMemo(() => new Set(highlightParam.split(',').filter(Boolean)), [highlightParam]);
-  const { posProfile, setSelectedTable, setSelectedOrderType } = usePOSStore();
+  const { posProfile, setSelectedTable, setSelectedOrderType, searchQuery } = usePOSStore();
   const user = useRootStore((state) => state.user);
   const showCaptainTransfer = canCaptainTransfer(user, posProfile);
   const isRestricted = isUserRestrictedFromTableOrders(user, posProfile);
@@ -637,7 +638,7 @@ const TableView = () => {
   const renderTableCard = (table: Table, className?: string) => {
     const mergeMembers = getMergeGroupMembers(table, tables);
     const mergeGroupLabel =
-      mergeMembers.length > 1 ? formatMergedTableLabelFromGroup(mergeMembers) : undefined;
+      mergeMembers.length > 1 ? shortTable(formatMergedTableLabelFromGroup(mergeMembers), branch ?? undefined) : undefined;
     // Offered only to those the server will let through.
     const canTransferTable = table.occupied === 1 && mergeMembers.length <= 1 && canCaptainTransfer(user, posProfile);
 
@@ -651,6 +652,7 @@ const TableView = () => {
       <TableCard
         key={table.name}
         table={table}
+        label={shortTable(table.name, branch ?? undefined)}
         status={statusOf(table, isReservedLock)}
         order={order}
         now={now}
@@ -714,7 +716,11 @@ const TableView = () => {
       tb.occupied === 1 ? (orderSummaries[tb.name]?.billed ? 'billed' : 'occupied') : lockActiveReservationsByTable.has(tb.name) ? 'reserved' : 'free';
     return statusFilter === 'occupied' ? st === 'occupied' : st === statusFilter;
   };
-  const visibleGroups = tableRenderGroups.filter((g) => g.some(matchesFilter));
+  // The header search box finds tables by name ("t3", "3", "patio").
+  const needle = searchQuery.trim().toLowerCase();
+  const matchesSearch = (tb: Table): boolean =>
+    !needle || tb.name.toLowerCase().includes(needle) || shortTable(tb.name, branch ?? undefined).toLowerCase().includes(needle);
+  const visibleGroups = tableRenderGroups.filter((g) => g.some(matchesFilter) && g.some(matchesSearch));
 
   const hasRooms = rooms.length > 0;
   const showGridSkeleton = loadingTables || !selectedRoom;
@@ -779,7 +785,7 @@ const TableView = () => {
                   title={room.name}
                   className="shrink-0 gap-2 rounded-full px-4"
                 >
-                  <span className="max-w-[8.5rem] truncate sm:max-w-[16rem]">{room.name}</span>
+                  <span className="block min-w-0 max-w-[9rem] truncate sm:max-w-[16rem]">{shortRoom(room.name, branch)}</span>
                   {typeof roomCounts[room.name] === 'number' && (
                     <span className={cn('min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums', selectedRoom === room.name ? 'bg-white/20' : 'bg-gray-100')}>
                       {roomCounts[room.name]}
@@ -789,11 +795,12 @@ const TableView = () => {
               ))}
             </ScrollFade>
           )}
-          <div className="ms-auto flex min-w-0 max-w-full items-center gap-2">
+          <div className="flex w-full min-w-0 items-center gap-2 md:ms-auto md:w-auto">
+            <ScrollFade className="min-w-0 flex-1 md:flex-none">
             <SegmentedControl
               size="sm"
-              className="min-w-0"
-              itemClassName="px-2.5 sm:px-3.5"
+              className="shrink-0"
+              itemClassName="whitespace-nowrap px-3 sm:px-3.5"
               aria-label="Filter tables by status"
               value={statusFilter}
               onValueChange={setStatusFilter}
@@ -804,10 +811,11 @@ const TableView = () => {
                 { value: 'billed', label: `Billing ${counts.billed}` },
               ]}
             />
+            </ScrollFade>
             <Button variant="outline" size="sm"
               type="button"
               onClick={handleLayoutView}
-              className="gap-2 [@media(pointer:coarse)]:min-w-11"
+              className="shrink-0 gap-2 [@media(pointer:coarse)]:min-w-11"
             >
               <Layout className="h-4 w-4" />
               <span className="hidden sm:inline">{t('tables.layout_view')}</span>

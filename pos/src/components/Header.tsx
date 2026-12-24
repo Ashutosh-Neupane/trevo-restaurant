@@ -44,11 +44,20 @@ const Header = () => {
     searchPlaceholder = 'Search reservations by customer, table...';
     searchValue = searchQuery;
     searchOnChange = (e) => setSearchQuery(e.target.value);
+  } else if (location.pathname === '/tables' || location.pathname === '/table') {
+    searchPlaceholder = t('header.search_placeholder_tables');
+    searchValue = searchQuery;
+    searchOnChange = (e) => setSearchQuery(e.target.value);
   } else if (location.pathname === '/pos') {
     searchPlaceholder = t('header.search_placeholder_menu');
     searchValue = searchQuery;
     searchOnChange = (e) => setSearchQuery(e.target.value);
   }
+
+  // A search belongs to its page: leaving the tables (or menu) page clears it, so it never filters the next one.
+  useEffect(() => {
+    setSearchQuery('');
+  }, [location.pathname, setSearchQuery]);
 
   // Debounce order search
   useEffect(() => {

@@ -54,12 +54,12 @@ test('phone with no internet: order is kept, app still opens, order arrives once
     expect(login.ok(), 'waiter login').toBeTruthy();
     await page.goto('/pos/tables');
     await settle(page, 2500);
-    await expect(page.getByText(TABLE, { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^Table ${TABLE},`) })).toBeVisible();
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     await page.reload(); // from now on the saved app is in charge of the page
     await settle(page, 2500);
     expect(await page.evaluate(() => !!navigator.serviceWorker.controller), 'saved app controls the page').toBeTruthy();
-    await page.getByText(TABLE, { exact: true }).click();
+    await page.getByRole('button', { name: new RegExp(`^Table ${TABLE},`) }).click();
     await settle(page, 2500);
     await expect(page.getByRole('button', { name: `Add ${DISH}` })).toBeVisible();
   });

@@ -36,6 +36,15 @@ export function shortTable(label: string, branch?: string): string {
     .join(' + ');
 }
 
+/** "Main Dining" for "Nepal Street Main Dining" or "Main Dining - Nepal Street": the branch is already known on screen. */
+export function shortRoom(room: string, branch?: string | null): string {
+  if (!branch) return room;
+  let r = room;
+  if (r.startsWith(`${branch} `) && r.length > branch.length + 1) r = r.slice(branch.length + 1);
+  if (r.endsWith(` - ${branch}`) && r.length > branch.length + 3) r = r.slice(0, -(branch.length + 3));
+  return r;
+}
+
 // ---- time --------------------------------------------------------------------
 
 export function formatClock(ms: number): string {

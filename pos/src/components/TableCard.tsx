@@ -73,6 +73,8 @@ function formatRunning(mins: number | null): string {
 
 interface TableCardProps {
   table: Table;
+  /** What the card shows as its name, e.g. "T1" for "Nepal Street T1" (the full name stays in its label). */
+  label?: string;
   status: TableStatus;
   order?: TableOrderSummary | null;
   now: number;
@@ -109,6 +111,7 @@ interface TableCardProps {
 
 const TableCard = ({
   table,
+  label,
   status,
   order = null,
   now,
@@ -190,8 +193,8 @@ const TableCard = ({
             <span className={cn('absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white transition-colors duration-200', style.dot)} />
           </span>
           <div className="min-w-0">
-            <p className="line-clamp-2 break-words text-[0.9375rem] font-semibold leading-tight text-gray-900 sm:text-base" title={mergeGroupLabel ?? table.name}>
-              {table.name}
+            <p className="truncate text-base font-semibold leading-tight text-gray-900" title={mergeGroupLabel ?? table.name}>
+              {label ?? table.name}
             </p>
             <p className="mt-0.5 flex items-center gap-1 text-caption tabular-nums text-gray-500">
               <Users className="h-3 w-3" aria-hidden="true" />

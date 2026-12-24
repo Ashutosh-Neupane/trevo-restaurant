@@ -25,13 +25,14 @@
     "please_wait_setup": "Please wait while we set things up"
   },
   "header": {
-    "search_placeholder_default": "Search orders, menu items, or customers...",
+    "search_placeholder_default": "Search",
     "search_placeholder_orders": "Search Orders",
     "search_placeholder_menu": "Search Menu",
     "close_shift": "Close day (count the cash)",
     "switch_to_desk": "Switch To Desk",
     "clear_cache": "Clear Cache",
-    "logout": "Logout"
+    "logout": "Logout",
+    "search_placeholder_tables": "Search tables"
   },
   "menu": {
     "special_items": "Special Items"
