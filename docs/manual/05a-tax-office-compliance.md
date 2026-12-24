@@ -68,6 +68,7 @@ and a whole day closed in Trevo all reached the IRD by themselves.
 | 6 | Nothing stopped the test login going to the live server, or sending with no Environment chosen | **Safeguard:** nothing is sent until *Environment* is Test or Live; the address must be https; the IRD test login (PAN 999999999) on **Live** is refused with a clear message |
 | 7 | The test PAN could be copied into the company's PAN and onto receipts | The IRD test PAN, and any setup whose Environment is Test, never count as the company's PAN |
 | 8 | The manager could not see that bills were failing | Settings, Ready to open? shows the tax-office line: test server, unsafe settings, bills stuck after several tries |
+| 9 | A bill split off another (Split bill) had no VAT rows, so its VAT was missing from the books and the IRD register (found 24 Dec 2026 by the accounting check; no real bill was affected) | The new bill copies the VAT rows (and each dish's own tax) of the bill it came from; a test checks both parts and the total VAT |
 
 Still true: the print counter (*Copy of Original*) is on Sales Invoice printing, and Trevo prints from the POS Invoice, so
 it probably counts nothing (read from the code, not run).

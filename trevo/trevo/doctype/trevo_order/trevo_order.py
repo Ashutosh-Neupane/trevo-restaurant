@@ -515,7 +515,24 @@ def _copy_invoice_item_fields(item_row, qty):
         uom=item_row.uom,
         conversion_factor=item_row.conversion_factor,
         warehouse=item_row.warehouse,
+        # a dish with its own tax (e.g. VAT-free) keeps it on the new bill
+        item_tax_template=item_row.get("item_tax_template"),
+        item_tax_rate=item_row.get("item_tax_rate"),
     )
+
+
+TAX_ROW_FIELDS = (
+    "charge_type", "row_id", "account_head", "description", "rate", "included_in_print_rate",
+    "included_in_paid_amount", "cost_center", "account_currency", "set_by_item_tax_template", "dont_recompute_tax",
+)
+
+
+def _copy_tax_rows(source, target):
+    """The new bill gets the same VAT rows as the bill it came from. ERPNext never fills the VAT
+    rows of a POS bill by itself, so without this a split-off bill carried no VAT at all."""
+    target.set("taxes", [])
+    for tax in source.get("taxes") or []:
+        target.append("taxes", {f: tax.get(f) for f in TAX_ROW_FIELDS if tax.get(f) is not None})
 
 
 @frappe.whitelist()
@@ -633,6 +650,7 @@ def split_bill(source_invoice, items_to_move, customer=None):
 
         new_invoice.set_missing_values()
         new_invoice.run_method("set_missing_values")
+        _copy_tax_rows(source, new_invoice)
         new_invoice.calculate_taxes_and_totals()
 
         if payment_mode and new_invoice.invoice_created == 0:

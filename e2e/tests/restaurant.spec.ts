@@ -237,6 +237,8 @@ test.describe.serial('a restaurant, simple to hard', () => {
     const b = await doc(c, 'POS Invoice', split.new_invoice);
     expect(Number(a.grand_total) + Number(b.grand_total), 'the split keeps the total').toBeCloseTo(700, 2);
     expect(Number(b.grand_total)).toBeCloseTo(140, 2);
+    // both parts carry VAT inside their price, so the tax office sees the VAT of the whole bill
+    for (const part of [a, b]) expect(Number(part.total_taxes_and_charges), `VAT of ${part.name}`).toBeCloseTo(vatInside(Number(part.grand_total)), 1);
     await pay(c, split.new_invoice, [['Cash', Number(b.grand_total)]]);
     await pay(c, split.source_invoice, [['Cash', Number(a.grand_total)]]);
     for (const n of [split.source_invoice, split.new_invoice]) expect(PAID).toContain((await doc(c, 'POS Invoice', n)).status);
