@@ -141,7 +141,9 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
             entry.company === posProfile.company
         ) || entries[0];
 
-      setExistingEntry(matchingEntry);
+      // These are the user's own open sessions (ERPNext's check_opening_entry lists only those), and a person may always
+      // close their own session: without this, the owner of yesterday's session was told to "ask a manager".
+      setExistingEntry({ ...matchingEntry, can_close: true });
 
       const isSameContext =
         matchingEntry.company === posProfile.company &&
