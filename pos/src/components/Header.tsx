@@ -141,7 +141,7 @@ const Header = () => {
 
         <div className="flex items-center gap-1 lg:gap-2">
           <NotificationsBell />
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="auto"
                 type="button"

@@ -115,7 +115,8 @@
     "confirm": "Approve and record refund",
     "open": "Return / refund",
     "success_toast": "Refund recorded as {{invoice}}.",
-    "refresh_failed": "Refund was saved, but the order list could not be refreshed."
+    "refresh_failed": "Refund was saved, but the order list could not be refreshed.",
+    "refund_of": "Refund of {{invoice}}"
   },
   "payment": {
     "done": "Done",
@@ -516,6 +517,6 @@
     "recently_paid": "Recently Paid",
     "paid": "Paid",
     "consolidated": "Consolidated",
-    "return": "Return"
+    "return": "Refund"
   }
 }

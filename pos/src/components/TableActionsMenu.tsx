@@ -54,8 +54,10 @@ const TableActionsMenu = ({
 
   if (!onMerge && !canReserve && !canMove && !canHandOver && !canUnmerge && !canToggleGuests && !canClear) return null;
 
+  // Not modal: its items open dialogs, and a modal menu that unmounts with the re-rendered table card can leave
+  // the page blocked (pointer-events: none on <body>) after the dialog closes, e.g. after Transfer table.
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"

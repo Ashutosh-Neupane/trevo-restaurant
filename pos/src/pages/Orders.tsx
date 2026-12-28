@@ -61,6 +61,11 @@ function statusLabel(status: string) {
   return t(`order_status_types.${shown.toLowerCase().replace(/ /g, '_')}`);
 }
 
+/** A refund shows as a refund, not as one more paid bill. */
+function shownStatus(order: Pick<POSInvoice, 'status' | 'is_return'>) {
+  return order.is_return ? 'Return' : order.status;
+}
+
 function isOrderEditable(status: string) {
   return status === 'Draft' || status === 'Unbilled' || status === 'Recently Paid';
 }
@@ -329,7 +334,7 @@ export default function Orders() {
   // Payment comes first: an unpaid order can only be printed as an estimate.
   const isUnpaid = selectedOrder?.status === 'Draft' || selectedOrder?.status === 'Unbilled';
   const canRefund =
-    selectedOrder?.status === 'Paid' || selectedOrder?.status === 'Consolidated';
+    !selectedOrder?.is_return && (selectedOrder?.status === 'Paid' || selectedOrder?.status === 'Consolidated');
 
   async function handlePrintOrder(kind: PrintKind) {
     if (!selectedOrder || !posStore.posProfile) return;
@@ -516,8 +521,8 @@ export default function Orders() {
                           </p>
                         </div>
                       </div>
-                      <Badge variant={getBadgeVariant(order.status)} className="shrink-0">
-                        {statusLabel(order.status)}
+                      <Badge variant={getBadgeVariant(shownStatus(order))} className="shrink-0">
+                        {statusLabel(shownStatus(order))}
                       </Badge>
                     </div>
                     {(mergedBill || splitBill) && (
@@ -591,9 +596,14 @@ export default function Orders() {
                   <h2 className="truncate text-title tabular-nums text-gray-900 max-sm:text-xl">
                     {selectedOrder.name}
                   </h2>
-                  <Badge variant={getBadgeVariant(selectedOrder.status)} className="mt-1">
-                    {statusLabel(selectedOrder.status)}
+                  <Badge variant={getBadgeVariant(shownStatus(selectedOrder))} className="mt-1">
+                    {statusLabel(shownStatus(selectedOrder))}
                   </Badge>
+                  {!!selectedOrder.is_return && selectedOrder.return_against && (
+                    <p className="mt-1 text-caption tabular-nums text-gray-500">
+                      {t('refund.refund_of', { invoice: selectedOrder.return_against })}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {isOrderEditable(selectedOrder.status) && (

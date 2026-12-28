@@ -21,7 +21,7 @@ interface PrintBillMenuProps {
 /** Bill options of an unpaid order: show the guest an estimate, or take the payment. */
 export function PrintBillMenu({ children, onPrint, disabled = false, onOpenPayment }: PrintBillMenuProps) {
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild disabled={disabled}>
         {children}
       </DropdownMenuTrigger>

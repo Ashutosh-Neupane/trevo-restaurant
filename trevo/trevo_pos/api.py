@@ -472,7 +472,7 @@ def getPosInvoice(status, limit, limit_start):
                 total_taxes_and_charges, customer, status, mobile_number,
                 posting_date, rounded_total, order_type, additional_discount_percentage,
                 discount_amount, custom_split_group, custom_split_from,
-                custom_merged_pos_invoice, custom_merged_total
+                custom_merged_pos_invoice, custom_merged_total, is_return, return_against
             FROM `tabPOS Invoice` 
             WHERE branch = %s AND status IN ('Paid', 'Consolidated', 'Partly Paid', 'Unpaid', 'Overdue') 
             ORDER BY modified desc
@@ -567,6 +567,8 @@ def searchPosInvoice(query,status):
             "total_taxes_and_charges",
             "custom_split_group",
             "custom_split_from",
+            "is_return",
+            "return_against",
             "custom_merged_pos_invoice",
             "custom_merged_total",
             "additional_discount_percentage",

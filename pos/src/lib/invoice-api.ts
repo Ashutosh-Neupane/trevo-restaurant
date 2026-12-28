@@ -31,6 +31,9 @@ export interface POSInvoice {
   custom_merged_total?: number | null;
   discount_amount?: number;
   additional_discount_percentage?: number;
+  /** A refund (credit note) of the paid bill return_against: never paid or refunded again. */
+  is_return?: number;
+  return_against?: string | null;
 }
 
 export interface SplitGroupInvoice extends POSInvoice {
