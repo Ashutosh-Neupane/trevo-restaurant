@@ -11,14 +11,16 @@ cd "$(dirname "$0")"
 ROOT=../../..
 C=trevo-v16-bench-1
 PY="docker exec -i -w /home/frappe/frappe-bench/sites $C ../env/bin/python -W ignore -"
+# KEEP=1 keeps the copy afterwards, to record single chapters again:  CHAPTERS=1-06-move-merge VIDEO=1 node record.mjs
 sh $ROOT/e2e/drop_copy.sh e2e >/dev/null 2>&1 || true
 sh $ROOT/e2e/make_copy.sh | tail -1
-trap 'sh ../../../e2e/drop_copy.sh e2e >/dev/null' EXIT
+[ "${KEEP:-}" = 1 ] || trap 'sh ../../../e2e/drop_copy.sh e2e >/dev/null' EXIT
 docker exec -w /home/frappe/frappe-bench $C bash -lc "bench --site trevo-e2e.localhost migrate --skip-search-index >/dev/null 2>&1"
 $PY < $ROOT/e2e/setup_copy.py > $ROOT/e2e/creds.json 2>/dev/null
 echo "--- two months of history"
 docker exec -i -e SITE=trevo-e2e.localhost -e DAYS=60 -e NO_TODAY=1 -w /home/frappe/frappe-bench/sites $C ../env/bin/python -W ignore - < $ROOT/e2e/demo_year.py 2>&1 | grep -v Warning | tail -3
 $PY < prep_copy.py 2>&1 | tail -1
+[ "${ONLY_COPY:-}" = 1 ] && { echo "copy ready, nothing recorded"; exit 0; }
 echo "--- recording"
 node record.mjs
 echo "--- building"

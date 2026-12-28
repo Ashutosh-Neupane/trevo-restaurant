@@ -118,11 +118,11 @@ function makeScreen(page, t0, marks, framed) {
     page, ui, tv, settle, point,
     async go(url, ms = 2200) {
       if (framed) { await page.locator('#phone').evaluate((f, u) => { f.src = u; }, B + url); await page.waitForTimeout(ms + 1500); return; }
-      await page.goto(B + url); await settle(ms);
+      await page.goto(B + url, { waitUntil: 'domcontentloaded', timeout: 90000 }); await settle(ms);
     },
     async tap(loc, html, after = 1200, say) {
       loc = loc.first();
-      await loc.waitFor({ state: 'visible', timeout: 15000 });
+      await loc.waitFor({ state: 'visible', timeout: 45000 });
       await point(loc);
       if (html) await say(html, 0.3);
       await tv('tap'); await page.waitForTimeout(200);
@@ -132,7 +132,7 @@ function makeScreen(page, t0, marks, framed) {
       await settle(after);
     },
     async type(loc, text) {
-      loc = loc.first(); await loc.waitFor({ state: 'visible', timeout: 15000 }); await point(loc); await tv('ring', null);
+      loc = loc.first(); await loc.waitFor({ state: 'visible', timeout: 45000 }); await point(loc); await tv('ring', null);
       marks.push({ at: now(), dur: 1.6 }); await loc.fill(''); await loc.click(); await page.waitForTimeout(350); await page.keyboard.press('ControlOrMeta+a'); await loc.pressSequentially(String(text), { delay: 90 }); await page.waitForTimeout(500);
     },
   };
@@ -159,8 +159,9 @@ async function chapter(video, id, who, viewport, title, subtitle, body) {
   for (let i = 0; i < people.length; i++) {
     const size = { width: views[i].width, height: views[i].height };
     const ctx = await browser.newContext({ viewport: size, hasTouch: views[i] === PHONE, deviceScaleFactor: 1, recordVideo: { dir: path.join(out, `${key}-${i}`), size } });
+    ctx.setDefaultTimeout(30000); ctx.setDefaultNavigationTimeout(90000);
     await ctx.addInitScript(OVERLAY);
-    const res = await ctx.request.post(B + '/api/method/login', { form: creds[people[i]] });
+    const res = await ctx.request.post(B + '/api/method/login', { form: creds[people[i]], timeout: 120000 });
     if (!res.ok()) throw new Error('login ' + people[i]);
     ctxs.push(ctx);
   }
@@ -171,7 +172,7 @@ async function chapter(video, id, who, viewport, title, subtitle, body) {
   for (let i = 0; i < pages.length; i++) {
     const page = pages[i];
     if (views[i].framed) {
-      await page.goto(B + '/api/method/ping');
+      await page.goto(B + '/api/method/ping', { timeout: 90000 });
       await page.setContent(`<!doctype html><html class="tv-phone"><body style="margin:0;height:100vh;overflow:hidden;background:linear-gradient(135deg,#064e3b,#047857)">
         <div style="position:absolute;left:7vw;top:50%;transform:translateY(-50%);width:362px;height:686px;padding:12px;border-radius:44px;background:#0b1220;box-shadow:0 30px 60px rgba(0,0,0,.45)">
         <iframe id="phone" src="about:blank" style="width:390px;height:740px;border:0;border-radius:32px;transform:scale(.927);transform-origin:0 0;background:#fff"></iframe></div></body></html>`);
@@ -189,14 +190,14 @@ async function chapter(video, id, who, viewport, title, subtitle, body) {
   };
   const tap = (loc, html, after, on = main) => on.tap(loc, html, after, (h, x) => say(h, x, on));
   const type = (loc, text, on = main) => on.type(loc, text);
-  const show = async (loc, html, on = main) => { loc = loc.first(); await loc.waitFor({ state: 'visible', timeout: 15000 }); await on.point(loc); await say(html, 0.6, on); await on.tv('ring', null); };
+  const show = async (loc, html, on = main) => { loc = loc.first(); await loc.waitFor({ state: 'visible', timeout: 45000 }); await on.point(loc); await say(html, 0.6, on); await on.tv('ring', null); };
   // a highlight that is only nice to have: when the thing is not on the screen, the caption is still said
   const hint = async (loc, html, on = main) => {
     loc = loc.first();
     if (await loc.isVisible({ timeout: 4000 }).catch(() => false)) { await on.point(loc); await say(html, 0.6, on); await on.tv('ring', null); } else await say(html, 0.6, on);
   };
   // a check: what the caption says happened must really be on the screen
-  const check = async (what, fn, timeout = 12000) => {
+  const check = async (what, fn, timeout = 40000) => { // patient: the video cuts the waiting out anyway
     const end = Date.now() + timeout; let last = '';
     while (Date.now() < end) { try { if (await fn()) return; } catch (e) { last = String(e.message).split('\n')[0]; } await main.page.waitForTimeout(400); }
     throw new Error(`check failed: ${what} ${last}`);
@@ -243,8 +244,8 @@ async function chapter(video, id, who, viewport, title, subtitle, body) {
 // ---------------------------------------------------------------- before recording
 async function api(who, method, data) {
   const ctx = await browser.newContext();
-  await ctx.request.post(B + '/api/method/login', { form: creds[who] });
-  const res = await ctx.request.post(B + '/api/method/' + method, { data });
+  await ctx.request.post(B + '/api/method/login', { form: creds[who], timeout: 120000 });
+  const res = await ctx.request.post(B + '/api/method/' + method, { data, timeout: 120000 });
   const text = await res.text(); await ctx.close();
   if (!res.ok()) throw new Error(`${method}: ${text.slice(0, 200)}`);
   return JSON.parse(text).message;
@@ -280,7 +281,7 @@ await chapter('1', '01-welcome', 'manager', DESK, 'Welcome to Trevo', 'One resta
   await remember(['Three screens: POS, kitchen, manager app', 'Each person has their own login', 'A day: open, order, cook, serve, pay, close']);
 });
 
-await chapter('1', '02-open-day', 'manager', DESK, 'Open the day', 'Count the cash in the drawer and open the till', async ({ go, say, tap, show, hint, check, titleCard, remember, page, settle }) => {
+await chapter('1', '02-open-day', 'manager', DESK, 'Open the day', 'Count the cash in the drawer and open the till', async ({ go, say, tap, type, show, hint, check, titleCard, remember, page, settle }) => {
   await go('/pos/tables', 3000);
   await titleCard();
   const old = page.getByRole('button', { name: 'Close old session' });
@@ -292,7 +293,7 @@ await chapter('1', '02-open-day', 'manager', DESK, 'Open the day', 'Count the ca
     await tap(dialog(page).getByRole('button', { name: /^Close session$/ }), 'Then tap <b>Close session</b>.', 1500);
     const yes = page.getByRole('button', { name: 'Yes, close it' });
     if (await yes.isVisible({ timeout: 4000 }).catch(() => false)) await tap(yes, 'Trevo asks once more, because a closed day cannot be opened again: <b>Yes, close it</b>.', 9000);
-    await page.goto(page.url()); await settle(2500);
+    await page.goto(page.url(), { waitUntil: 'domcontentloaded', timeout: 90000 }); await settle(2500);
   }
   await say('Every morning the manager or cashier opens the till here.');
   const cash = page.getByRole('row', { name: /^Cash/ }).locator('input').or(page.locator('input').first()).first();
@@ -301,7 +302,7 @@ await chapter('1', '02-open-day', 'manager', DESK, 'Open the day', 'Count the ca
   await tap(page.getByRole('button', { name: 'Open POS Session' }), 'Then tap <b>Open POS Session</b>.', 2500);
   const again = page.getByRole('button', { name: /Confirm & Open/ });
   if (await again.isVisible({ timeout: 2500 }).catch(() => false)) await tap(again, 'And <b>Confirm and open</b>.', 5000);
-  await page.goto(B + '/pos/tables'); await settle(2500);
+  await page.goto(B + '/pos/tables', { waitUntil: 'domcontentloaded', timeout: 90000 }); await settle(2500);
   await check('the tables are shown', () => page.getByRole('button', { name: T(1) }).isVisible());
   await say('The <b>Tables</b> screen shows every table: <b>free</b>, <b>occupied</b>, waiting for the <b>bill</b>, or <b>food ready</b>.');
   await remember(['Open the till every morning with the cash in the drawer', 'An old day that was never closed must be closed first', 'A closed day cannot be opened again']);
@@ -319,8 +320,8 @@ await chapter('1', '03-waiter-order', 'waiter', PHONE_FRAMED, 'The waiter takes 
   const add2 = ui.getByRole('button', { name: 'Add to Order' }); if (await add2.count()) await tap(add2, '', 900);
   await tap(ui.getByRole('button', { name: /View$/ }), 'Tap <b>View</b> to read the order back to the guest.', 1200);
   await hint(ui.getByRole('button', { name: /Note|extras|Edit item/ }), 'A wish like <i>less spicy</i> goes in the dish\'s <b>note</b>. The kitchen sees it on the ticket.');
-  await tap(ui.getByRole('button', { name: 'Send to kitchen', exact: true }), 'Tap <b>Send to kitchen</b>. The kitchen gets the ticket at once.', 3500);
-  await go('/pos/tables', 2500);
+  await tap(ui.getByRole('button', { name: 'Send to kitchen', exact: true }), 'Tap <b>Send to kitchen</b>. The kitchen gets the ticket at once.', 2500);
+  await tap(ui.getByRole('link', { name: 'Tables' }).or(ui.getByRole('button', { name: 'Tables' })), 'Back to <b>Tables</b>.', 2500);
   await check('T1 is occupied', () => ui.getByRole('button', { name: tableIs(1, 'Occupied') }).isVisible());
   await hint(ui.getByRole('button', { name: T(1) }), 'T1 is now <b>occupied</b>, with the waiter\'s name and the bill so far.');
   await remember(['Tap the table, add dishes, Send to kitchen', 'A note on a dish reaches the kitchen', 'The table shows occupied until the bill is paid']);
@@ -360,8 +361,8 @@ await chapter('1', '05-add-more', 'waiter', PHONE_FRAMED, 'The guest wants more'
   const add = ui.getByRole('button', { name: 'Add to Order' }); if (await add.count()) await tap(add, '', 900);
   const view = ui.getByRole('button', { name: /View$/ }); if (await view.isVisible().catch(() => false)) await tap(view, '', 1200);
   await hint(ui.getByText('Sent').first(), 'Dishes marked <b>Sent</b> are already in the kitchen.');
-  await tap(ui.getByRole('button', { name: /^(Send to kitchen|Update Order)$/ }), 'Tap <b>Update Order</b>. Only the <b>new tea</b> goes to the kitchen, on a new ticket. The momo is not cooked twice.', 3500);
-  await go('/pos/tables', 2500);
+  await tap(ui.getByRole('button', { name: /^(Send to kitchen|Update Order)$/ }), 'Tap <b>Update Order</b>. Only the <b>new tea</b> goes to the kitchen, on a new ticket. The momo is not cooked twice.', 2500);
+  await tap(ui.getByRole('link', { name: 'Tables' }).or(ui.getByRole('button', { name: 'Tables' })), '', 2500);
   await check('T1 shows the tea on its bill (Rs 420)', async () => /420/.test(await card.innerText()));
   await hint(card.getByText(/Rs 420/), 'The bill of T1 is now <b>420 rupees</b>.');
   await remember(['Open the same table to add more', 'Only new dishes go to the kitchen', 'One table, one bill']);
@@ -551,7 +552,8 @@ await chapter('1', '13-close-day', 'manager', DESK, 'Close the day', 'Count the 
   await tap(dlg.getByRole('button', { name: /^Close session$/ }), 'Tap <b>Close session</b>.', 1500);
   const yes = page.getByRole('button', { name: 'Yes, close it' });
   if (await yes.isVisible({ timeout: 4000 }).catch(() => false)) await tap(yes, 'And confirm: <b>Yes, close it</b>.', 9000);
-  await check('the day is closed', () => page.getByText(/day is closed/i).first().isVisible(), 20000);
+  // closed: either the summary of the day, or straight to tomorrow's Open POS Session form
+  await check('the day is closed', async () => (await page.getByText(/day is closed/i).first().isVisible().catch(() => false)) || (await page.getByRole('button', { name: 'Open POS Session' }).isVisible().catch(() => false)), 60000);
   await say('The day is closed. Its sales are in the <b>books</b>, and the day report is ready for the owner. Tomorrow, open the till again.');
   await remember(['Every bill paid or cancelled', 'Count the cash; a difference is recorded', 'Close the day every night']);
   await endCard('That is a whole day in Trevo', 'Next: video 2, the settings. Thank you for watching!');
@@ -601,8 +603,9 @@ await chapter('2', '03-menu', 'manager', DESK, 'The menu', 'Dishes, prices, phot
   await onMenu.click(); await page.waitForTimeout(500);
   await tap(dialog(page).getByRole('button', { name: /Save changes/i }), 'Tap <b>Save changes</b>.', 2500);
   const kheerOff = async (off) => {
-    const res = await page.request.get(B + '/api/resource/Trevo%20Menu%20Item', { params: { filters: JSON.stringify([['item', '=', 'Kheer']]), fields: JSON.stringify(['disabled']), limit_page_length: '50' } });
-    const rows = (await res.json()).data || [];
+    // menu dishes live inside each Trevo Menu, so they are read through it
+    const res = await page.request.get(B + '/api/method/frappe.client.get_list', { params: { doctype: 'Trevo Menu Item', parent: 'Trevo Menu', filters: JSON.stringify([['item', '=', 'Kheer']]), fields: JSON.stringify(['disabled']), limit_page_length: '50' } });
+    const rows = (await res.json()).message || [];
     // other branches have their own menus: switched off on this one, back on everywhere
     return rows.length > 0 && (off ? rows.some((x) => Number(x.disabled) === 1) : rows.every((x) => Number(x.disabled) === 0));
   };

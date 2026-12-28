@@ -99,20 +99,21 @@ export const UserPage: React.FC = () => {
 
   const openEditDrawer = async (user: UserRecord) => {
     setEditingUser(user);
-    let userRole = 'Trevo Cashier';
-
-    try {
-      const fullUserRes = await call<FrappeResponse<FrappeUserRecord>>('frappe.client.get', {
-        doctype: 'User',
-        name: user.name,
-      });
-      const fullUser = fullUserRes.message;
-
-      userRole = staffRole(fullUser.roles) ?? userRole;
-    } catch (err) {
-      console.error('Failed to fetch user roles', err);
-      userRole = staffRole(user.roles) ?? userRole;
+    // The staff list already carries each person's roles. A manager may not read the full User record, so it
+    // is only fetched when the list has no staff role for this person.
+    let userRole = staffRole(user.roles);
+    if (!userRole) {
+      try {
+        const fullUserRes = await call<FrappeResponse<FrappeUserRecord>>('frappe.client.get', {
+          doctype: 'User',
+          name: user.name,
+        });
+        userRole = staffRole(fullUserRes.message.roles);
+      } catch {
+        // not allowed to read the record: keep the default below
+      }
     }
+    userRole = userRole ?? 'Trevo Cashier';
 
     const initialForm = {
       first_name: user.first_name || '',

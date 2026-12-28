@@ -24,8 +24,8 @@ VIDEOS = {
 	"3": ("Trevo-3-Reports-and-tax.mp4", "Trevo 3: Reports, stock and the tax office"),
 }
 W, H, BG, FPS, SR = 1280, 720, "0x064e3b", 30, 44100
-GAP = 0.7  # the longest pause left between two steps
-QUIET_EDGE = 0.75  # an action without voice keeps this much of its start and of its end
+GAP = 0.45  # the longest pause left between two steps
+QUIET_EDGE = 0.55  # an action without voice keeps this much of its start and of its end
 MAX_SILENCE = 3.5  # a tap and its result between two sentences is a natural pause of up to about 3 s
 
 
@@ -42,7 +42,7 @@ def keep_ranges(c, length):
 	"""The parts of a clip worth watching: every spoken caption, every tap and the moment after it."""
 	start = float(c.get("start") or 0)
 	spans = [(v["at"] - 0.25, v["at"] + v["secs"] + 0.45) for v in c["voice"]]
-	spans += [(m["at"] - 0.2, m["at"] + m.get("dur", 1.3)) for m in c.get("marks", [])]
+	spans += [(m["at"] - 0.2, m["at"] + min(m.get("dur", 1.3), 1.6)) for m in c.get("marks", [])]  # "Processing..." is shown, not waited out
 	spans = sorted((max(start, a), min(length, b)) for a, b in spans if b > start)
 	merged = []
 	for a, b in spans:
@@ -79,7 +79,49 @@ def keep_ranges(c, length):
 			joined[-1][1] = max(joined[-1][1], y)
 		else:
 			joined.append([x, y])
-	return [(round(a, 3), round(b, 3)) for a, b in joined]
+	return [(round(a, 3), round(b, 3)) for a, b in squeeze_quiet(joined, voiced)]
+
+
+def squeeze_quiet(ranges, voiced, longest=2.4, edge=0.9):
+	"""Across the kept pieces, a run of moments without voice longer than `longest` keeps only its first and
+	last `edge` seconds (two silent taps in a row, a page loading after a tap): the voice never pauses long."""
+	pieces = []  # (start, end, spoken)
+	for a, b in ranges:
+		cuts = sorted({a, b, *[x for va, vb in voiced for x in (va, vb) if a < x < b]})
+		for x, y in zip(cuts, cuts[1:]):
+			mid = (x + y) / 2
+			pieces.append((x, y, any(va <= mid <= vb for va, vb in voiced)))
+	out, run = [], []
+	def flush():
+		total = sum(y - x for x, y in run)
+		if total <= longest:
+			out.extend(run)
+		else:  # keep the first `edge` and the last `edge` seconds of the quiet run
+			head, left = [], edge
+			for x, y in run:
+				if left <= 0:
+					break
+				head.append((x, min(y, x + left))); left -= min(y, x + left) - x
+			tail, left = [], edge
+			for x, y in reversed(run):
+				if left <= 0:
+					break
+				tail.insert(0, (max(x, y - left), y)); left -= y - max(x, y - left)
+			out.extend(head + tail)
+		run.clear()
+	for x, y, spoken in pieces:
+		if spoken:
+			flush(); out.append((x, y))
+		else:
+			run.append((x, y))
+	flush()
+	merged = []
+	for x, y in sorted(out):
+		if merged and x <= merged[-1][1] + 0.01:
+			merged[-1][1] = max(merged[-1][1], y)
+		elif y - x > 0.05:
+			merged.append([x, y])
+	return merged
 
 
 def build_part(c, part):
