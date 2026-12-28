@@ -7,7 +7,8 @@ counted; otherwise every bill would appear twice.
 
 Rules used (invoice level, no item-level split):
 - taxable = net total of a bill that carries tax; exempt = net total of a bill with no tax.
-- VAT = total taxes and charges on the bill.
+- VAT = total taxes and charges on the bill (Trevo's only tax row is VAT; it matches what the IRD is told,
+  see e2e/checks/books_ird_audit.py).
 - total sales = grand total.
 Dates are filtered on posting_date (AD) and shown in both AD and BS.
 """
@@ -213,8 +214,23 @@ def _cancellation_register(from_date, to_date, branch):
 	return _response("cancellation", from_date, to_date, rows, totals, branch=branch)
 
 
+def _ird_synced(bills):
+	"""{bill: True} for the bills the IRD has accepted (trevo_compliance's CBMS status on its Sales Invoice)."""
+	if not _meta_has("Sales Invoice", "custom_cbms_status"):
+		return {}
+	pos = [b.name for b in bills if b.doctype == "POS Invoice"]
+	si_of = dict(frappe.get_all("POS Invoice", {"name": ["in", pos]}, ["name", "consolidated_invoice"], as_list=True)) if pos else {}
+	for b in bills:
+		if b.doctype == "Sales Invoice":
+			si_of[b.name] = b.name
+	sis = [v for v in si_of.values() if v]
+	ok = set(frappe.get_all("Sales Invoice", {"name": ["in", sis], "custom_cbms_status": "Success"}, pluck="name")) if sis else set()
+	return {bill: si in ok for bill, si in si_of.items()}
+
+
 def _materialized_view(from_date, to_date, branch):
 	bills = _fetch_bills(from_date, to_date, branch, (1, 2))
+	synced = _ird_synced(bills)
 	rows = []
 	for b in bills:
 		taxed = bool(flt(b.taxes))
@@ -231,15 +247,15 @@ def _materialized_view(from_date, to_date, branch):
 			"taxable": flt(b.net_total, 2) if taxed else 0.0,
 			"tax": flt(b.taxes, 2),
 			"total": flt(b.grand_total, 2),
-			# CBMS (live IRD push) is not part of Trevo yet, so nothing is synced or real-time.
-			"sync_with_ird": "No",
+			# the IRD (CBMS) is told each bill as it is posted, so a synced bill was sent in real time
+			"sync_with_ird": "Yes" if synced.get(b.name) else "No",
 			"is_printed": "Yes" if b.printed else "No",
 			"is_active": "Yes" if b.docstatus == 1 else "No",
 			# Trevo does not record when a bill was printed (only a printed flag).
 			"printed_time": "",
 			"entered_by": b.owner,
 			"printed_by": (b.cashier or b.owner) if b.printed else "",
-			"is_realtime": "No",
+			"is_realtime": "Yes" if synced.get(b.name) else "No",
 		})
 	active = [r for r in rows if r["is_active"] == "Yes"]
 	totals = {

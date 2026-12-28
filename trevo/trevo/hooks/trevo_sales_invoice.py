@@ -40,8 +40,25 @@ def note_discounts_given(doc):
 	doc.set(DISCOUNT_FIELD, given)
 
 
+def keep_the_posted_net_rate(doc):
+	"""A bill posted from the POS carries each dish at its net rate (ERPNext's merge sets rate = net rate, price list
+	rate = 0). A dish sold under an offer also brings the offer's margin type ("Percentage"); the Sales Invoice then
+	works the rate out again from the price list, and the tax invoice printed "2 x 140 = 223.01" (the amount stayed
+	right, the rate did not): on submit ERPNext "removes" the offer still named on the row (the invoice ignores pricing
+	rules) by going back to the price list rate. The offer is already in the net rate, so the row forgets it here."""
+	for row in doc.get("items") or []:
+		if row.get("pos_invoice") and (row.get("margin_type") or row.get("pricing_rules")):
+			row.pricing_rules = ""
+			row.margin_type = ""
+			row.margin_rate_or_amount = 0
+			row.rate_with_margin = 0
+			row.discount_percentage = 0
+			row.discount_amount = 0
+
+
 def before_insert(doc, method):
     sales_invoice_naming(doc, method)
+    keep_the_posted_net_rate(doc)
 
 def on_update(doc,method):
     aggregator_unpaid(doc,method)

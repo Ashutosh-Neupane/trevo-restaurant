@@ -180,3 +180,9 @@ export async function createPaymentRequest(session: string): Promise<PaymentRequ
   const response = await call.post<FrappeResponse<PaymentRequestResult>>(`${M}.create_payment_request`, { session })
   return response.message
 }
+
+/** "T6" for "Nepal Street T6": the restaurant name is shown above it already. */
+export function shortTable(table: string | null | undefined, restaurant?: string | null): string {
+  const t = table || ''
+  return restaurant && t.startsWith(`${restaurant} `) && t.length > restaurant.length + 1 ? t.slice(restaurant.length + 1) : t
+}

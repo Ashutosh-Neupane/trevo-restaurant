@@ -1,5 +1,7 @@
 """Splitting a bill keeps the VAT right: the split-off bill carries VAT like the one it came from, and both parts
 together hold the VAT of the whole. (The split-off bill once had no VAT rows at all.)
+A split-off part is still posted to the books (Sales Invoice, then the IRD) after the bill it came from was cancelled.
+(It once could not be: "Cannot link cancelled document: Split From".)
 
 cd sites && ../env/bin/python -m trevo.trevo.api.test_trevo_split_vat <site>
 """
@@ -13,7 +15,8 @@ from frappe.utils import flt
 
 from trevo.trevo.api.test_support import fresh_till
 from trevo.trevo.api.trevo_walkin import get_walk_in_customer
-from trevo.trevo.doctype.trevo_order.trevo_order import split_bill, sync_order
+from trevo.trevo.api.trevo_invoicing import make_sales_invoice_now
+from trevo.trevo.doctype.trevo_order.trevo_order import cancel_order, make_invoice, split_bill, sync_order
 
 
 class TestSplitVat(unittest.TestCase):
@@ -77,6 +80,19 @@ class TestSplitVat(unittest.TestCase):
 		self.assertAlmostEqual(flt(a.total_taxes_and_charges) + flt(b.total_taxes_and_charges), vat, delta=0.02)
 		for part in (a, b):  # each part has the same VAT share of its total as the whole bill
 			self.assertAlmostEqual(flt(part.total_taxes_and_charges) / flt(part.grand_total), vat / total, delta=0.002)
+
+	def test_a_paid_split_part_is_posted_after_its_original_was_cancelled(self):
+		whole = self._order()
+		out = split_bill(whole.name, [{"name": whole.items[0].name, "qty": 1}])
+		cancel_order(out["source_invoice"], "Guest left")
+		self.assertEqual(frappe.db.get_value("POS Invoice", out["source_invoice"], "docstatus"), 2)
+		part = frappe.get_doc("POS Invoice", out["new_invoice"])
+		make_invoice(customer=self.customer, payments=[{"mode_of_payment": "Cash", "amount": part.rounded_total or part.grand_total}],
+		             cashier="Administrator", pos_profile=self.profile.name, owner="Administrator", invoice=part.name)
+		make_sales_invoice_now(part.name)  # the job that runs right after payment
+		si = frappe.db.get_value("POS Invoice", part.name, "consolidated_invoice")
+		self.assertTrue(si, "the paid split-off part became a Sales Invoice (books and IRD)")
+		self.assertEqual(frappe.db.get_value("Sales Invoice", si, "docstatus"), 1)
 
 
 if __name__ == "__main__":

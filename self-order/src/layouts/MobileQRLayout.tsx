@@ -4,6 +4,7 @@ import { formatCurrency } from '@trevo/core'
 import { Check, ChevronUp, Minus, Plus, Receipt, RotateCcw, ShoppingBag, X } from 'lucide-react'
 import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { MenuItem, OrderingContext } from '../lib/api'
+import { shortTable } from '../lib/api'
 import MenuBrowser, { type Dish } from '../menu/MenuBrowser'
 import RestaurantHeader from '../menu/RestaurantHeader'
 import PendingBanner from './shared/PendingBanner'
@@ -142,7 +143,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
                 <ShoppingBag className="h-3.5 w-3.5" /> Pickup order
               </>
             ) : (
-              <>Table {context?.table}</>
+              <>Table {shortTable(context?.table, context?.restaurant)}</>
             )}
           </span>
         }

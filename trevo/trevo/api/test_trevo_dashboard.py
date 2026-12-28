@@ -272,6 +272,13 @@ class TestGetShiftMetrics(FrappeTestCase):
 
 class TestGetBaseline(FrappeTestCase):
 
+    def setUp(self):
+        # today() reads the site's time zone from System Settings, which with the database replaced would load
+        # that doctype from the fake rows (it failed whenever the cache was cold, e.g. after a restart). Pin it.
+        p = patch("trevo.trevo.api.trevo_dashboard.today", return_value="2026-12-18")
+        p.start()
+        self.addCleanup(p.stop)
+
     @patch("trevo.trevo.api.trevo_dashboard.frappe.cache")
     @patch("trevo.trevo.api.trevo_dashboard.frappe.db.sql")
     @patch("trevo.trevo.api.trevo_dashboard.get_datetime")

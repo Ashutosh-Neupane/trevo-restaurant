@@ -102,6 +102,7 @@ export function EmployeeSales() {
               xKey="employee_name"
               yKeys={['sales_amount']}
               labels={{ sales_amount: 'Sales Amount' }}
+              horizontal
             />
           )}
         </>

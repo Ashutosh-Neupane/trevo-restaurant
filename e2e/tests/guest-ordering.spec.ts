@@ -53,7 +53,7 @@ test.describe.serial('guest orders from the table QR', () => {
     const page = await ctx.newPage();
     await page.goto(`/order?t=${token}`);
     await settle(page, 2000);
-    await expect(page.getByText(`Table ${TABLE}`)).toBeVisible();
+    await expect(page.getByText(new RegExp(`^Table (${TABLE.replace(/ T\d+$/, '')} )?${TABLE.split(' ').pop()}$`))).toBeVisible();
     await page.getByRole('button', { name: 'Add Veg Momo' }).click();
     await page.getByRole('button', { name: /View cart/ }).click();
     await settle(page, 500);

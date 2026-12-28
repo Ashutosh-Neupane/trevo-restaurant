@@ -38,6 +38,8 @@ python3 e2e/security/attacks.py $E2E 2>&1 | grep -E "^HOLE|^HOLES"
 $SITES -m trevo.trevo.api.test_trevo_security trevo-e2e.localhost 2>&1 | grep -E "^Ran |^OK|^FAILED"
 echo "--- tax office (IRD): our own tests (a pretend IRD answers; nothing is sent)"
 $SITES -m trevo_compliance.api.test_cbms trevo-e2e.localhost 2>&1 | grep -E "^Ran |^OK|^FAILED"
+echo "--- every bill on the copy, to the paisa: bill, books, paper, IRD message, IRD registers"
+docker exec -i -w /home/frappe/frappe-bench/sites $C ../env/bin/python -W ignore - trevo-e2e.localhost < e2e/checks/books_ird_audit.py 2>&1 | tail -25
 # Sending to the IRD test server is NOT part of every round (the owner wants at most 1-2 test bills sent at a time).
 # Run it on purpose:  IRD_SEND=1 sh e2e/full_round.sh   (one bill, login A)
 if [ "$IRD_SEND" = 1 ]; then docker exec -i -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/python -W ignore - A 1 < e2e/ird/ird_send.py 2>&1 | grep -E "^login|RESULT"; fi

@@ -128,10 +128,9 @@ def get_custom_fields():
 				},
 				{
 					"fieldname": "custom_split_from",
-					"fieldtype": "Link",
+					"fieldtype": "Data",  # not a Link: the bill it came from may be cancelled, and a Link to a cancelled bill stops ERPNext from posting this one
 					"insert_after": "custom_merged_tables",
 					"label": "Split From",
-					"options": "POS Invoice",
 					"read_only": 1,
 				},
 				{

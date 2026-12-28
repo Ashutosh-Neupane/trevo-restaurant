@@ -70,6 +70,18 @@ and a whole day closed in Trevo all reached the IRD by themselves.
 | 8 | The manager could not see that bills were failing | Settings, Ready to open? shows the tax-office line: test server, unsafe settings, bills stuck after several tries |
 | 9 | A bill split off another (Split bill) had no VAT rows, so its VAT was missing from the books and the IRD register (found 24 Dec 2026 by the accounting check; no real bill was affected) | The new bill copies the VAT rows (and each dish's own tax) of the bill it came from; a test checks both parts and the total VAT |
 
+| 10 | A paid split-off part could never be posted (Sales Invoice) once the bill it came from was cancelled ("Cannot link cancelled document: Split From"), so it was missing from the books and never sent to the IRD, even at day close (found 28 Dec 2026; no real bill was affected, the real site has no split bills) | *Split From* and *Merged POS Invoice* are plain text now, not links; a patch posts any bill already stuck; a test splits, cancels the original, pays the part and checks it is posted |
+| 11 | Four registers (Materialized View, Sales Register Nepal, IRD Sales Data Sync, Sales Cancellation) worked the taxable amount back from VAT ÷ 13%, showing paisa of "tax-free" sales on bills with none; two of them lost a return's VAT (a credit note came out all tax-free, or taxable with VAT 0) | Every register now splits taxable, VAT and tax-free exactly as the IRD is told (`ird_amounts` in trevo_compliance `utils.py`); returns are shown positive with their VAT |
+| 12 | The registers showed the Sales Invoice number (`ACC-SINV-…`), the IRD is told the number on the paper (`INV-…`) | Every register shows the paper number as the bill number; the Sales Invoice is in its own column |
+| 13 | The manager app's Materialized View export always said *Sync with IRD: No* | It shows the bill's real IRD (CBMS) status |
+
+**The check behind this, for every bill** (`e2e/checks/books_ird_audit.py`, part of the full round; it changes nothing):
+the bill adds up; its books balance and post the same sales and VAT; the printed receipt and tax invoice show the same
+figures and add up on paper; the IRD message is exact to the paisa and its parts add up; and every IRD register agrees
+with the IRD message. Run on a year of demo bills (4,349) and on a copy of the real site. Allowed, by the 2-decimal rule:
+on the tax invoice qty × rate can be up to half a paisa per unit off the line amount (the net rate of a VAT-inclusive price
+is rounded), and a register's total may be one paisa from the IRD total (the IRD total is the sum of the rounded parts).
+
 Still true: the print counter (*Copy of Original*) is on Sales Invoice printing, and Trevo prints from the POS Invoice, so
 it probably counts nothing (read from the code, not run).
 

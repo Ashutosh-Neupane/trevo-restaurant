@@ -69,7 +69,7 @@ export const KitchenTable: React.FC<{
         <tr key={unit.name} className="transition-colors hover:bg-gray-50/50">
           <td className="px-5 py-3.5 font-semibold text-gray-900" data-label="Kitchen & printer">{unit.production || unit.production_unit_name || unit.name}</td>
           {isMultiBranch && <td className="px-5 py-3.5" data-label="Branch">{unit.branch || 'Main'}</td>}
-          <td className="px-5 py-3.5" data-label="Item Groups">{itemGroupsStr || <span className="text-gray-500">—</span>}</td>
+          <td className="px-5 py-3.5" data-label="Item Groups">{itemGroupsStr || <span className="text-gray-500">None</span>}</td>
           <td className="px-5 py-3.5 text-sm text-gray-700" data-label="Dishes"><KitchenDishes routed={overview?.units[unit.name]} /></td>
           <td className="px-5 py-3.5" data-label="Kitchen is">
             <label className="inline-flex min-h-11 items-center gap-2">
