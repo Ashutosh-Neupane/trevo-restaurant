@@ -17,10 +17,12 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, flt, getdate, today
 
-SITE = "trevo-demo.localhost"
+import os
+
+SITE = os.environ.get("SITE", "trevo-demo.localhost")  # or the throwaway trevo-e2e copy (training videos)
 frappe.init(site=SITE)
 frappe.connect()
-assert frappe.conf.db_name == "_trevo_demo", "demo copy only"
+assert frappe.conf.db_name in ("_trevo_demo", "_trevo_e2e"), "demo or throwaway copy only"
 frappe.set_user("Administrator")
 frappe.flags.mute_emails = True
 frappe.db.set_single_value("CBMS Setting", "base_url", "http://127.0.0.1:9")  # never reach the tax office
@@ -392,7 +394,8 @@ def main(days=365):
 			frappe.db.set_value("Customer", customer, "creation", when, update_modified=False)
 	frappe.db.commit()
 	print("done:", total, "new bills")
-	live_today(waiters, cashiers, people, weights)
+	if not os.environ.get("NO_TODAY"):  # the training videos start today from an empty restaurant
+		live_today(waiters, cashiers, people, weights)
 	extras(start, days)
 	try:
 		purchases(start, days)
@@ -400,7 +403,5 @@ def main(days=365):
 		frappe.db.rollback()
 		print("supplier bills skipped:", str(e)[:300], flush=True)
 
-
-import os
 
 main(int(os.environ.get("DAYS", 365)))
