@@ -15,5 +15,8 @@
   },
   "devDependencies": {
     "@types/qz-tray": "^2.2.2"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

@@ -91,7 +91,7 @@ The built files are **not in git**, so build them again after a fresh clone or w
 
 ```sh
 # inside the bench container, in apps/trevo
-yarn install                 # once
+npm ci                       # once, and after package-lock.json changes
 yarn build                   # builds pos, frontend and self-order (writes trevo/public/pos, trevo, order)
 bench build --app trevo      # copies assets into the site
 ```
