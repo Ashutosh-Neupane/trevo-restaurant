@@ -1,5 +1,7 @@
 // Monkey tester: clicks and types at random, then lists every error it caused.
-// Throwaway copy only. Usage: node monkey.mjs [seconds=120] [seed=1] [who=manager]
+// Throwaway copy only. Usage: node monkey.mjs [seconds=120] [seed=1] [who=manager]     MONKEY_SIZE=phone|tablet|desk
+// Besides errors it finds frozen screens: the page blocked with no dialog open, a dialog that never goes away,
+// a page that stays on "Loading" for 20 s.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 
@@ -29,7 +31,9 @@ const TEXTS = ['Momo', '12', '0', '-5', '99999999', '', ' ', '<b>x</b>', 'a'.rep
 const SKIP = /log ?out|sign ?out|delete site|erase|reset all|wipe|remove sample/i;
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: pick([{ width: 390, height: 844 }, { width: 1280, height: 800 }]) });
+const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 820, height: 1180 }, desk: { width: 1280, height: 800 } };
+const SIZE = process.env.MONKEY_SIZE || pick(Object.keys(SIZES));
+const ctx = await browser.newContext({ viewport: SIZES[SIZE], hasTouch: SIZE !== 'desk' });
 // Open the till first (as the manager), so the cashier and the waiter reach the real order and payment screens.
 {
   const boss = await browser.newContext();
@@ -88,11 +92,28 @@ page.on('dialog', (d) => d.dismiss().catch(() => {}));
 
 const end = Date.now() + SECONDS * 1000;
 let actions = 0;
+const LOADING = /^(loading|checking pos status)[.…]*$/i;
+// what blocks the page: a body with pointer-events none (left behind by a menu or dialog) and nothing open on top
+const blocked = () => page.evaluate(() => {
+  const open = document.querySelector('[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-radix-popper-content-wrapper]');
+  return getComputedStyle(document.body).pointerEvents === 'none' && !open;
+}).catch(() => false);
+const dialogTitle = () => page.locator('[role=dialog]:visible,[role=alertdialog]:visible').first().innerText({ timeout: 300 }).then((t) => t.split('\n')[0].slice(0, 60)).catch(() => '');
+let sameDialog = '', dialogFor = 0;
 while (Date.now() < end) {
   try {
     if (actions % 25 === 0 || !page.url().startsWith(B)) { await page.goto(B + pick(START), { timeout: 20000 }); await page.waitForTimeout(1200); }
     const targets = await page.locator('button:visible, a[href]:visible, [role=tab]:visible, [role=switch]:visible, [role=checkbox]:visible, input:visible, textarea:visible, [role=combobox]:visible').all();
-    if (!targets.length) { note('nothing to click', ((await page.locator('body').innerText().catch(() => '')) || '(blank)').replace(/\s+/g, ' ').slice(0, 120), page.url()); actions++; await page.goto(B + pick(START)); continue; }
+    if (!targets.length) {
+      // a slow server is not a broken page: give "Loading..." up to 20 s before calling it stuck
+      const shown = ((await page.locator('body').innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+      if (LOADING.test(shown) || /loading/i.test(shown) && shown.length < 80) {
+        const t = Date.now();
+        while (Date.now() - t < 20000 && !(await page.locator('button:visible, a[href]:visible').count())) await page.waitForTimeout(500);
+        if (await page.locator('button:visible, a[href]:visible').count()) continue;
+        note('stuck loading (20 s)', shown.slice(0, 120), page.url()); actions++; await page.goto(B + pick(START)); continue;
+      }
+      note('nothing to click', ((await page.locator('body').innerText().catch(() => '')) || '(blank)').replace(/\s+/g, ' ').slice(0, 120), page.url()); actions++; await page.goto(B + pick(START)); continue; }
     const el = pick(targets);
     const label = ((await el.innerText({ timeout: 800 }).catch(() => '')) + ' ' + ((await el.getAttribute('aria-label').catch(() => '')) || '')).trim();
     if (SKIP.test(label)) continue;
@@ -107,10 +128,23 @@ while (Date.now() < end) {
     if (blank) note('blank screen', 'page shows nothing', page.url());
     const crash = await page.getByText(/something went wrong|unexpected error|application error/i).count();
     if (crash) note('error screen', 'a crash message is shown', page.url());
+    if (await blocked()) {
+      await page.waitForTimeout(1500); // a closing menu clears it within a moment; a frozen page does not
+      if (await blocked()) { note('frozen page', `blocked with no dialog open, after tapping "${label.slice(0, 50)}"`, page.url()); await page.goto(B + pick(START)); }
+    }
+    const d = await dialogTitle();
+    if (d && d === sameDialog) dialogFor++; else { sameDialog = d; dialogFor = 0; }
+    if (d && dialogFor === 12) {
+      await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+      const close = page.locator('[role=dialog] button:visible').filter({ hasText: /^(close|cancel|done|keep|no|back)$/i }).first();
+      if (await dialogTitle() === d && await close.count()) await close.click({ timeout: 1500 }).catch(() => {});
+      await page.waitForTimeout(500);
+      if (await dialogTitle() === d) note('stuck dialog', `"${d}" cannot be closed (Escape and its close button)`, page.url());
+    }
   } catch (e) { if (process.env.MONKEY_DEBUG) console.log('swallowed:', String(e).split('\n')[0].slice(0, 200)); /* the target moved or vanished: normal for a monkey */ }
   actions++;
 }
 await browser.close();
-console.log(`monkey (${WHO}, seed ${process.argv[3] || 1}): ${actions} actions, ${problems.size} different problems`);
+console.log(`monkey (${WHO}, ${SIZE}, seed ${process.argv[3] || 1}): ${actions} actions, ${problems.size} different problems`);
 for (const p of problems.values()) console.log(`- [${p.kind}] x${p.n} ${p.text}\n    at ${p.where.replace(B, '')}`);
 process.exitCode = problems.size ? 1 : 0;

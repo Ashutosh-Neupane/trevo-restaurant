@@ -7,6 +7,7 @@
 // bills after a split, a refund in the list...). A failed check fails the chapter, and build.py refuses to make
 // a video with a failed chapter, so a video never shows something that did not really work.
 //   VIDEO=1 node record.mjs          (default: 1,2,3)       CHAPTERS=1-04-ready,1-06-move-merge   (only these)
+//   JOURNEY=1 node record.mjs        the same steps and checks as a fast test (no voice, no video): part of e2e/full_round.sh
 import { chromium } from '../../../e2e/node_modules/playwright-core/index.mjs';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -25,6 +26,21 @@ const VOICE = process.env.TRAINING_VOICE || 'Samantha';
 const VIDEOS = new Set((process.env.VIDEO || '1,2,3').split(','));
 const ONLY = process.env.CHAPTERS ? new Set(process.env.CHAPTERS.split(',')) : null;
 const BRANCH = 'Nepal Street';
+// JOURNEY=1: the same chapters and checks as a fast test: no voice, no recording, short waits, and after every
+// tap a check that the page is not frozen (body blocked with no dialog open, a blank page).
+const FAST = process.env.JOURNEY === '1';
+const pause = (page, ms) => page.waitForTimeout(FAST ? Math.min(ms, 250) : ms);
+async function frozen(page, ui) {
+  const fr = ui === page ? page.mainFrame() : page.frames().find((f) => f.name() === 'phone' || /\/(pos|kitchen|trevo|order)/.test(f.url()) && f !== page.mainFrame());
+  if (!fr) return '';
+  return fr.evaluate(() => {
+    const b = document.body; if (!b) return 'no page';
+    const open = document.querySelector('[role=dialog],[role=alertdialog],[role=menu],[data-state=open][data-radix-popper-content-wrapper]');
+    if (getComputedStyle(b).pointerEvents === 'none' && !open) return 'the page is blocked (pointer-events none) with no dialog open';
+    if ((b.innerText || '').trim().length < 3 && !document.querySelector('img,svg,canvas,iframe')) return 'blank page';
+    return '';
+  }).catch(() => '');
+}
 
 // ---------------------------------------------------------------- overlay (runs inside every page)
 const OVERLAY = () => {
@@ -90,6 +106,7 @@ let voiceN = 0;
 function speak(text) {
   const plain = text.replace(/<[^>]+>/g, '').replace(/&amp;/g, 'and').replace(/\bRs\.? ?/g, 'rupees ').replace(/·/g, ',')
     .replace(/\bIRD\b/g, 'I R D').replace(/\bPOS\b/g, 'P O S').replace(/\bQR\b/g, 'Q R').replace(/\bPAN\b/g, 'pan').replace(/\bPIN\b/g, 'pin');
+  if (FAST) return { file: null, secs: 0 };
   const file = path.join(voiceDir, `v${String(++voiceN).padStart(4, '0')}.aiff`);
   execFileSync('say', ['-v', VOICE, '-r', '170', '-o', file, plain]);
   const info = execFileSync('afinfo', [file]).toString();
@@ -103,7 +120,8 @@ function speak(text) {
 function makeScreen(page, t0, marks, framed) {
   const tv = (fn, ...a) => page.evaluate(([f, args]) => window.__tv && window.__tv[f](...args), [fn, a]).catch(() => {});
   const ui = framed ? page.frameLocator('#phone') : page;
-  const settle = async (ms = 1200) => { await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(ms); };
+  const uiFrameish = framed ? null : page;
+  const settle = async (ms = 1200) => { await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(FAST ? Math.min(ms, 900) : ms); };
   const now = () => (Date.now() - t0) / 1000;
   const point = async (loc) => {
     await loc.scrollIntoViewIfNeeded().catch(() => {});
@@ -111,13 +129,13 @@ function makeScreen(page, t0, marks, framed) {
     if (!r) return null;
     await tv('ring', r); await tv('cursor', r.x + r.width / 2, r.y + r.height / 2);
     marks.push({ at: now(), dur: 0.9 });
-    await page.waitForTimeout(700);
+    await pause(page, 700);
     return r;
   };
   const S = {
     page, ui, tv, settle, point,
     async go(url, ms = 2200) {
-      if (framed) { await page.locator('#phone').evaluate((f, u) => { f.src = u; }, B + url); await page.waitForTimeout(ms + 1500); return; }
+      if (framed) { await page.locator('#phone').evaluate((f, u) => { f.src = u; }, B + url); await page.waitForTimeout(FAST ? ms : ms + 1500); return; }
       await page.goto(B + url, { waitUntil: 'domcontentloaded', timeout: 90000 }); await settle(ms);
     },
     async tap(loc, html, after = 1200, say) {
@@ -130,6 +148,7 @@ function makeScreen(page, t0, marks, framed) {
       marks.push({ at: now(), dur: Math.min(2.6, 0.6 + after / 1000) });
       await loc.click();
       await settle(after);
+      if (FAST) { await page.waitForTimeout(400); const why = await frozen(page, uiFrameish || page); if (why) throw new Error('frozen after a tap: ' + why); }
     },
     async type(loc, text) {
       loc = loc.first(); await loc.waitFor({ state: 'visible', timeout: 45000 }); await point(loc); await tv('ring', null);
@@ -150,7 +169,7 @@ async function chapter(video, id, who, viewport, title, subtitle, body) {
   chapterNo[video] = (chapterNo[video] || 0) + 1;
   if (ONLY && !ONLY.has(key)) return;
   const n0 = chapterNo[video];
-  const out = path.join(here, 'clips', `v${video}`);
+  const out = path.join(here, 'clips', FAST ? 'journey' : `v${video}`);
   voiceDir = path.join(out, 'voice');
   const voice = [], marks = [];
   const people = Array.isArray(who) ? who : [who];
@@ -158,7 +177,7 @@ async function chapter(video, id, who, viewport, title, subtitle, body) {
   const ctxs = [], pages = [];
   for (let i = 0; i < people.length; i++) {
     const size = { width: views[i].width, height: views[i].height };
-    const ctx = await browser.newContext({ viewport: size, hasTouch: views[i] === PHONE, deviceScaleFactor: 1, recordVideo: { dir: path.join(out, `${key}-${i}`), size } });
+    const ctx = await browser.newContext({ viewport: size, hasTouch: views[i] === PHONE, deviceScaleFactor: 1, ...(FAST ? {} : { recordVideo: { dir: path.join(out, `${key}-${i}`), size } }) });
     ctx.setDefaultTimeout(30000); ctx.setDefaultNavigationTimeout(90000);
     await ctx.addInitScript(OVERLAY);
     const res = await ctx.request.post(B + '/api/method/login', { form: creds[people[i]], timeout: 120000 });
@@ -186,7 +205,7 @@ async function chapter(video, id, who, viewport, title, subtitle, body) {
   const say = async (html, extra = 0.6, on = main) => {
     const v = speak(html); voice.push({ file: v.file, at: (Date.now() - t0) / 1000, secs: v.secs });
     await on.tv('cap', `${title} · step ${++n}`, html);
-    await on.page.waitForTimeout((v.secs + extra) * 1000);
+    await pause(on.page, (v.secs + extra) * 1000);
   };
   const tap = (loc, html, after, on = main) => on.tap(loc, html, after, (h, x) => say(h, x, on));
   const type = (loc, text, on = main) => on.type(loc, text);
@@ -208,20 +227,20 @@ async function chapter(video, id, who, viewport, title, subtitle, body) {
     await allTv('title', `Video ${video} · chapter ${n0}`, title, subtitle);
     start = Math.max(0, (Date.now() - t0) / 1000 - 0.05);
     const v = speak(`${title}. ${subtitle || ''}`); voice.push({ file: v.file, at: (Date.now() - t0) / 1000, secs: v.secs });
-    await main.page.waitForTimeout(Math.max(3000, (v.secs + 0.7) * 1000));
-    await allTv('title', '', ''); await main.page.waitForTimeout(400);
+    await pause(main.page, Math.max(3000, (v.secs + 0.7) * 1000));
+    await allTv('title', '', ''); await pause(main.page, 400);
   };
   // the "Remember" card at the end of a chapter: two or three points, read out
   const remember = async (points) => {
     await allTv('cap', '', ''); await allTv('ring', null);
     await allTv('title', 'Remember', title, '', points);
     const v = speak('Remember. ' + points.join('. ') + '.'); voice.push({ file: v.file, at: (Date.now() - t0) / 1000, secs: v.secs });
-    await main.page.waitForTimeout((v.secs + 1.2) * 1000);
+    await pause(main.page, (v.secs + 1.2) * 1000);
   };
   const endCard = async (t, sub) => {
     await allTv('cap', '', ''); await allTv('title', '', t, sub);
     const v = speak(`${t}. ${sub || ''}`); voice.push({ file: v.file, at: (Date.now() - t0) / 1000, secs: v.secs });
-    await main.page.waitForTimeout(Math.max(4000, (v.secs + 1.5) * 1000));
+    await pause(main.page, Math.max(4000, (v.secs + 1.5) * 1000));
   };
   let ok = true, error = '';
   try {
@@ -229,6 +248,7 @@ async function chapter(video, id, who, viewport, title, subtitle, body) {
     await allTv('cap', '', ''); await main.page.waitForTimeout(600);
   } catch (e) {
     ok = false; error = String(e.message).split('\n')[0];
+    fs.mkdirSync(out, { recursive: true });
     await main.page.screenshot({ path: path.join(out, `${key}-FAILED.png`) }).catch(() => {});
   }
   const files = [];
@@ -252,7 +272,8 @@ async function api(who, method, data) {
 }
 
 browser = await chromium.launch();
-for (const v of VIDEOS) {
+if (FAST) fs.rmSync(path.join(here, 'clips', 'journey'), { recursive: true, force: true });
+for (const v of FAST ? [] : VIDEOS) { // the journey test never touches the kept video clips
   const dir = path.join(here, 'clips', `v${v}`);
   if (!ONLY) fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, 'voice'), { recursive: true });
@@ -759,7 +780,11 @@ await chapter('3', '05-tax', 'manager', DESK, 'The tax office (IRD)', 'The regis
 });
 
 await browser.close();
+let failed = 0;
 for (const [v, clips] of Object.entries(clipsByVideo)) {
-  fs.writeFileSync(path.join(here, 'clips', `v${v}`, '_clips.json'), JSON.stringify(clips, null, 1));
-  console.log(`video ${v}:`, clips.filter((c) => c.ok).length, 'ok,', clips.filter((c) => !c.ok).length, 'failed');
+  if (!FAST) fs.writeFileSync(path.join(here, 'clips', `v${v}`, '_clips.json'), JSON.stringify(clips, null, 1));
+  const now = clips.filter((c) => c.ran !== false);
+  failed += now.filter((c) => !c.ok).length;
+  console.log(`${FAST ? 'journey' : 'video'} ${v}:`, now.filter((c) => c.ok).length, 'ok,', now.filter((c) => !c.ok).length, 'failed');
 }
+if (FAST && failed) process.exitCode = 1;
