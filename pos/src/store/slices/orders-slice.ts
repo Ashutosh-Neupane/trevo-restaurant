@@ -1,36 +1,7 @@
 import { StateCreator } from 'zustand';
-import { OrderType } from '../../data/order-types';
 import { call } from '@trevo/core';
-import { getPOSInvoices, getPOSInvoiceItems, getSplitGroup, mapSplitGroupInvoiceToPOSInvoice, POSInvoiceItem, POSInvoiceTax } from '../../lib/invoice-api';
+import { getPOSInvoices, getPOSInvoiceItems, getSplitGroup, mapSplitGroupInvoiceToPOSInvoice, type POSInvoice, POSInvoiceItem, POSInvoiceTax } from '../../lib/invoice-api';
 import { searchPosInvoice } from '../../lib/invoice-api';
-
-interface POSInvoice {
-  name: string;
-  invoice_printed: number;
-  grand_total: number;
-  restaurant_table: string | null;
-  cashier: string;
-  waiter: string;
-  net_total: number;
-  posting_time: string;
-  total_taxes_and_charges: number;
-  customer: string;
-  status: 'Draft' | 'Unbilled' | 'Recently Paid' | 'Paid' | 'Consolidated' | 'Return';
-  mobile_number: string;
-  posting_date: string;
-  rounded_total: number;
-  order_type: OrderType;
-  custom_merged_tables?: string | null;
-  custom_split_group?: string | null;
-  custom_split_from?: string | null;
-  split_index?: number;
-  split_total?: number;
-  split_siblings?: string[];
-  custom_merged_pos_invoice?: string | null;
-  custom_merged_total?: number | null;
-  additional_discount_percentage?: number;
-  discount_amount?: number;
-}
 
 interface OrdersState {
   orders: POSInvoice[];

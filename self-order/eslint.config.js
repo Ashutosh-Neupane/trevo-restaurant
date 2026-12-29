@@ -18,7 +18,10 @@ export default tseslint.config(
       'react-refresh': reactRefresh,
     },
     rules: {
-      ...reactHooks.configs.recommended.rules,
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+      // New in ESLint 10's recommended set; not part of this project's rules so far.
+      'preserve-caught-error': 'off',
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

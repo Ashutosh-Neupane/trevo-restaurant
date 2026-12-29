@@ -3,7 +3,7 @@
 While Trevo may work on existing ERPNext instance, it is recommended that you setup Trevo on a new  frappe site created for Trevo.
 
 > :information_source: Note :
-> Minimum Node Version 18.20.*+ required
+> Node.js 22.12 or newer is required. Node.js 24 is recommended
 
 
 - Install ERPNext using the [official installation guide](https://github.com/frappe/bench#installation).
@@ -18,7 +18,7 @@ While Trevo may work on existing ERPNext instance, it is recommended that you se
 Frappe HR is a dependency for employee management reports in Trevo
 
 ```sh
-	bench get-app --branch hrms https://github.com/frappe/hrms.git
+	bench get-app --branch version-16 hrms https://github.com/frappe/hrms.git
 ```
 
 **Install the Trevo app to your bench:**
@@ -37,9 +37,8 @@ These screens are written in React. They are not stored in git, so they are buil
 
 ```sh
 	cd apps/trevo
-	(cd pos && yarn install && yarn build)
-	(cd frontend && yarn install && yarn build)
-	(cd self-order && yarn install && yarn build)
+	npm ci          # installs the exact versions in package-lock.json
+	yarn build      # builds pos, frontend and self-order
 ```
 **Create New site :**
 
